@@ -13,6 +13,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from awino import cli
@@ -182,6 +183,11 @@ class TestStaleInstallUpgradesEndToEnd:
             text=True,
             check=True,
         )
+        count = _git(REPO_ROOT, "rev-list", "--count", "HEAD").stdout.strip()
+        if int(count) < 6:
+            shallow = _git(REPO_ROOT, "rev-parse", "--is-shallow-repository").stdout.strip()
+            if shallow == "true":
+                pytest.skip(f"shallow clone with only {count} commits; needs HEAD~5")
         new_sha = _git(REPO_ROOT, "rev-parse", "HEAD").stdout.strip()
         old_sha = _git(REPO_ROOT, "rev-parse", "HEAD~5").stdout.strip()
         assert new_sha and old_sha and new_sha != old_sha

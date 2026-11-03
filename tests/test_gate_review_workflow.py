@@ -91,21 +91,38 @@ def _toy_project(tmp_path: Path, name: str = "toy-project") -> Path:
 def _setup_toy_venv(project: Path) -> None:
     venv = project / ".venv"
     if not venv.exists():
-        subprocess.run(["uv", "venv", str(venv)], check=True, capture_output=True)
-    site_packages = (
-        venv
-        / ("Lib" if os.name == "nt" else "lib")
-        / (
-            "site-packages"
-            if os.name == "nt"
-            else f"python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
+        # Pin the venv to the interpreter running the tests so the .pth below
+        # lands in a site-packages the toy venv's python actually reads.
+        subprocess.run(
+            ["uv", "venv", "--python", sys.executable, str(venv)],
+            check=True,
+            capture_output=True,
         )
+    venv_python = (
+        venv
+        / ("Scripts" if os.name == "nt" else "bin")
+        / ("python.exe" if os.name == "nt" else "python")
     )
+    purelib = subprocess.run(
+        [str(venv_python), "-c", "import sysconfig;print(sysconfig.get_paths()['purelib'])"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    site_packages = Path(purelib)
     site_packages.mkdir(parents=True, exist_ok=True)
     import pytest as _pytest_mod
 
     active_sp = Path(_pytest_mod.__file__).resolve().parents[1]
     (site_packages / "active_env.pth").write_text(f"{active_sp}\n", encoding="utf-8")
+
+
+def _explain(project: Path, run_id: str, *outputs: subprocess.CompletedProcess[str]) -> str:
+    """Everything a CI failure needs: prior command output plus recorded evidence."""
+    status = run_cli(project, "gate", "status", "--run", run_id)
+    parts = [f"--- {' '.join(map(str, o.args[3:]))} ---\n{o.stdout}{o.stderr}" for o in outputs]
+    parts.append(f"--- gate status ---\n{status.stdout}{status.stderr}")
+    return "\n".join(parts)
 
 
 def _toy_project(tmp_path: Path, name: str = "toy-project") -> Path:
@@ -174,7 +191,7 @@ def test_gate_close_refuses_without_review_then_succeeds_after_gate_review(
     assert "SCOPE_RESPECTED  ok" in reviewed.stdout
 
     closed = run_cli(project, "gate", "close", "--run", run_id)
-    assert closed.returncode == 0, closed.stdout + closed.stderr
+    assert closed.returncode == 0, _explain(project, run_id, reviewed, closed)
     assert "COMPLETE" in closed.stdout
 
 
@@ -275,7 +292,7 @@ def test_out_of_scope_clutter_alone_only_warns_and_review_proceeds(tmp_path: Pat
     assert "REVIEW_BLOCKED" not in reviewed.stdout
 
     closed = run_cli(project, "gate", "close", "--run", run_id)
-    assert closed.returncode == 0, closed.stdout + closed.stderr
+    assert closed.returncode == 0, _explain(project, run_id, reviewed, closed)
 
 
 def test_gate_review_requires_a_verdict(tmp_path: Path) -> None:
@@ -356,5 +373,5 @@ def test_gate_review_by_the_same_actor_who_opened_the_run_is_refused_end_to_end(
     assert "by=claude-session-b" in independently_reviewed.stdout
 
     closed = run_cli(project, "gate", "close", "--run", run_id)
-    assert closed.returncode == 0, closed.stdout + closed.stderr
+    assert closed.returncode == 0, _explain(project, run_id, independently_reviewed, closed)
     assert "COMPLETE" in closed.stdout
