@@ -279,6 +279,13 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"(don'?t|do not) know what (to build|yet|it should be)|not sure what (to build|it should do))\b",
             _STRONG,
         ),
+        # Outranks Deep Plan's generic "before we write ..." when the thing being
+        # settled is what the project is for, i.e. before there is a spec at all.
+        (
+            r"\b(what (this|the|our) (project|repo|codebase|app) is (for|supposed to)|"
+            r"before (we|i|you) write (a|the) (spec|requirements?|prd))\b",
+            _STRONG + 12,
+        ),
     ),
     "awino-rpi": (
         (
@@ -344,7 +351,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(set ?up (this|the|a|my|our)? ?(project|repo|environment|venv|toolchain|dev env\w*)|"
             r"scaffold\w*|bootstrap\w*|initiali[sz]e (the |this )?(project|repo)|create a venv|"
-            r"install (the )?dependencies)\b",
+            r"install (the )?dependencies|set ?up awino|(first time|new to) (using )?awino|"
+            r"awino (folder|dir\w*) is (missing|gone)|get (it|this|the project) ready)\b",
             _STRONG,
         ),
     ),
@@ -358,7 +366,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     "awino-reproducibility": (
         (
             r"\b(reproducib\w*|run ids?|snapshots?|provenance|audit trail|"
-            r"experiment tracking|rerun\w* (it|the)|data pipeline)\b",
+            r"experiment tracking|rerun\w* (it|the|this)|re-?run (this|the|an?) (experiment|analysis)|"
+            r"reproduced? from scratch|data pipeline)\b",
             _STRONG,
         ),
     ),
