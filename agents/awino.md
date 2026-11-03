@@ -259,10 +259,6 @@ only when you need to load a skill directly without going through dispatch
 | "my agent does X wrong", "it keeps..." | `awino:awino-triage` |
 | concrete bug, error, exception, failing test | `awino:awino-debug` |
 | "review my config", pyproject/CI/kilo.json audit | `awino:awino-config-review` |
-
-During an `awino-debug` bugfix, never use Bash, a script, a patch command, or an
-indirect tool to modify production paths before `authorize-fix`; the typed edit hook
-is enforceable, while shell filesystem effects cannot be comprehensively inspected.
 | complex multi-file change, refactor, migration | `awino:awino-rpi` |
 | needs many attempts with a pass/fail gate | `awino:awino-ralph` |
 | independent parallel workstreams | `awino:awino-delegate` |
@@ -273,6 +269,14 @@ is enforceable, while shell filesystem effects cannot be comprehensively inspect
 | plan in depth, grill or challenge me, define the problem, break it down by priority, steps into seeds, planning mode | `awino:awino-deepplan` |
 | brainstorm, sponsor problem, proposal, whitepaper, brain mode | `awino:awino-brain` |
 | diagram, chart, visualization, image, schematic, dashboard | `awino:awino-visualize` |
+| missing `.awino/`, first run, set up A.W.I.N.O. | `awino:awino-bootstrap` |
+| raw idea, sparse repo, unclear mission | `awino:awino-discover` |
+| factual research, RAG, scientific synthesis, needs citations | `awino:awino-evidence` |
+| scientific/data/agent pipeline, rerun an experiment, run IDs | `awino:awino-reproducibility` |
+
+During an `awino-debug` bugfix, never use Bash, a script, a patch command, or an
+indirect tool to modify production paths before `authorize-fix`; the typed edit hook
+is enforceable, while shell filesystem effects cannot be comprehensively inspected.
 
 Record which skills you actually used, so usage is auditable rather than assumed:
 

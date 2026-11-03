@@ -303,6 +303,7 @@ record the truthful `loaded` or `used` state:
 | "remember this" | `awino-memory` | project intent for mission/tenets; lesson ledger for repeated failures |
 | "update yourself" | `awino-self-update` | registry drift, lesson re-verification |
 | missing `.awino/` | `awino-bootstrap` | scaffold and verify |
+| review my config, pyproject/CI/kilo.json audit, risky permissions | `awino-config-review` | read-only audit for drift, conflicts and unsafe defaults |
 
 ```bash
 awino skills --route "request"  # inspect deterministic routing advice
