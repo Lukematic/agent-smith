@@ -141,7 +141,7 @@ no journey writes before approval; restart loses nothing.
 
 ### Step 8 -- Cutover, launcher switch, and install refresh
 
-Files: `src/awino/cutover.py`, `install.ps1`, `bin/awino.ps1`,
+Files: `scripts/recovery/cutover.py`, `install.ps1`, `bin/awino.ps1`,
 `tests/test_recovery_cutover.py`.
 
 - `finalize` rewrites `~/.local/bin/awino.ps1` to the canonical `.awino`

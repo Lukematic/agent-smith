@@ -648,7 +648,7 @@ def hook(event: str = typer.Argument("session-start", help="Hook event adapter")
     own event — directly, or through a child process the host fires another
     hook for — is refused instead of recursing.
     """
-    from awino.hosts.recursion import HookRecursionRefused, describe_refusal, guarded
+    from awino.hook_recursion import HookRecursionRefused, describe_refusal, guarded
 
     try:
         with guarded(event):

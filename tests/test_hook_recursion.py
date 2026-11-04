@@ -1,7 +1,7 @@
 """Phase 4: hook recursion prevention.
 
 A host hook that triggers its own event must be refused, not recursed.
-These tests pin the guard in ``awino.hosts.recursion``: the allow path,
+These tests pin the guard in ``awino.hook_recursion``: the allow path,
 the nested-invocation refusal, the cross-process chain refusal, env
 restoration, and the CLI-level refusal (exit 3, clear message) for the
 real ``awino hook`` entry point.
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from awino.hosts import recursion as R
-from awino.hosts.recursion import (
+from awino import hook_recursion as R
+from awino.hook_recursion import (
     HookRecursionRefused,
     current_chain,
     current_depth,

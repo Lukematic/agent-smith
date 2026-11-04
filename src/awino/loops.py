@@ -239,17 +239,6 @@ def _mission_goal_texts(project_root: Path) -> list[str]:
     return []
 
 
-def mission_goal_texts(project_root: Path) -> list[str]:
-    """Stated mission goals for the project, in order (MISSION.md headings
-    and list items first, project.yaml `goals:` as fallback).
-
-    Shared helper for the buddy scaffold and the drift check: the goals the
-    human has already stated, never invented ones. Empty when nothing is
-    stated.
-    """
-    return _mission_goal_texts(project_root)
-
-
 def _goal_item_text(item: object) -> str:
     """One goals: list item as text. Strings pass through; mappings use their
     text/title/goal field rather than their repr."""

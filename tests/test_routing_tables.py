@@ -25,4 +25,6 @@ def test_every_skill_has_a_row_and_no_row_names_a_missing_skill(name: str) -> No
     path, pattern = TABLES[name]
     named = set(pattern.findall(path.read_text(encoding="utf-8")))
     assert not set(SKILLS) - named, f"{name} has no routing row for: {sorted(set(SKILLS) - named)}"
-    assert not named - set(SKILLS), f"{name} routes to unknown skills: {sorted(named - set(SKILLS))}"
+    assert not named - set(SKILLS), (
+        f"{name} routes to unknown skills: {sorted(named - set(SKILLS))}"
+    )
