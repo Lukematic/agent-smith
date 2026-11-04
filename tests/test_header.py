@@ -17,7 +17,7 @@ from awino.skill_catalog import SKILL_MODES, SkillCatalog
 ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = "research the CDC data on measles cases by state and compare the last five years"
 LOGIN = "the login test fails with a KeyError"
-AMBIGUOUS = "help me write a report"
+AMBIGUOUS = "plan this in depth and keep trying until tests pass"
 
 
 @pytest.fixture
@@ -56,6 +56,17 @@ def test_ambiguous_prompt_is_ask(project: Path, catalog: SkillCatalog) -> None:
     facts = header.facts(project / ".awino", project, prompt=AMBIGUOUS, catalog=catalog)
     assert facts.mode == "ask", facts
     assert len(facts.alternatives) >= 2
+
+
+@pytest.mark.parametrize("prompt", ["hi, what can you do?", "help me write a report"])
+def test_a_tie_on_shared_words_alone_is_direct(
+    project: Path, catalog: SkillCatalog, prompt: str
+) -> None:
+    # Live run: "hi, what can you do?" showed mode: ask, offering author-tool,
+    # consult and delegate - none of which the request named.
+    facts = header.facts(project / ".awino", project, prompt=prompt, catalog=catalog)
+    assert facts.mode == "direct", facts
+    assert facts.alternatives == ()
 
 
 def test_active_run_supplies_loop_and_run(project: Path, catalog: SkillCatalog) -> None:

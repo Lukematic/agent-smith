@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from awino import dispatch, stance
-from awino.skill_catalog import SkillCatalog, mode_for_skill
+from awino.skill_catalog import SkillCatalog, intent_scores, mode_for_skill
 
 BEGIN = "Begin your reply with this exact line: "
 
@@ -88,6 +88,10 @@ def facts(
                     narrowed = tuple(a for a in alts if mode_for_skill(a) == "research")
                     if narrowed:
                         mode, alts = "research", narrowed
+                # A tie on shared words alone ("what can you do?") names no
+                # workflow: answer directly instead of asking which skill.
+                if mode == "ask" and not intent_scores(text):
+                    mode, alts, question = "direct", (), None
 
     k_count = 0
     with contextlib.suppress(Exception):
