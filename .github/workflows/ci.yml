@@ -32,6 +32,9 @@ jobs:
         python: ["3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Some tests rewind to HEAD~5 of this checkout; a depth-1 clone has no history.
+          fetch-depth: 0
 
       - name: Configure Git identity
         run: |
@@ -109,6 +112,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Some tests rewind to HEAD~5 of this checkout; a depth-1 clone has no history.
+          fetch-depth: 0
 
       - name: Configure Git identity
         run: |
@@ -134,6 +140,6 @@ jobs:
         run: |
           uv run awino context
           uv run awino route "what is a harness"
-          test "$(uv run awino skills --paths | wc -l)" -eq 16
+          test "$(uv run awino skills --paths | wc -l)" -eq "$(find skills -mindepth 1 -maxdepth 1 -type d | wc -l)"
           uv run awino limits --claims
 

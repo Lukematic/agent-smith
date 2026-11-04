@@ -105,23 +105,3 @@ def count_session_starts(state_root: Path) -> int:
         if line.strip():
             count += 1
     return count
-
-
-def last_session_start_time(state_root: Path) -> str | None:
-    """ISO timestamp of the most recent session-start marker, or None."""
-    path = state_root / _STARTS_FILENAME
-    if not path.is_file():
-        return None
-    latest: str | None = None
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        at = record.get("at") if isinstance(record, dict) else None
-        if isinstance(at, str) and at and (latest is None or at > latest):
-            latest = at
-    return latest

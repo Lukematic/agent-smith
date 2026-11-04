@@ -20,13 +20,19 @@ from pathlib import Path
 
 import pytest
 
-from awino import cutover, fair, health, install_meta, stepper
+from awino import fair, health, install_meta, stepper
 from awino.enforce import Ledger
 from awino.health import Health
 from awino.machine import Machine, Node, advance
 from awino.paths import AwinoPaths
 from awino.skill_catalog import SkillCatalog
 from awino.tidy import Finding, Tidier
+
+# cutover.py and baseline.py are one-off recovery tools kept out of the package.
+RECOVERY_DIR = Path(__file__).resolve().parents[1] / "scripts" / "recovery"
+sys.path.insert(0, str(RECOVERY_DIR))
+import baseline  # noqa: E402
+import cutover  # noqa: E402
 
 SMITH_ROOT = Path(__file__).resolve().parents[1]
 
@@ -408,7 +414,6 @@ class TestBlockingLocate:
 
 class TestBaselineCapture:
     def test_capture_records_commit_identity_hashes_and_manifests(self) -> None:
-        from awino import baseline
 
         document = baseline.capture()
         expected_commit = subprocess.run(

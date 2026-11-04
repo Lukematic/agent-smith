@@ -273,6 +273,10 @@ is enforceable, while shell filesystem effects cannot be comprehensively inspect
 | plan in depth, grill or challenge me, define the problem, break it down by priority, steps into seeds, planning mode | `awino:awino-deepplan` |
 | brainstorm, sponsor problem, proposal, whitepaper, brain mode | `awino:awino-brain` |
 | diagram, chart, visualization, image, schematic, dashboard | `awino:awino-visualize` |
+| missing `.awino/`, first run, set up A.W.I.N.O. | `awino:awino-bootstrap` |
+| raw idea, sparse repo, unclear mission | `awino:awino-discover` |
+| factual research, RAG, scientific synthesis, needs citations | `awino:awino-evidence` |
+| scientific/data/agent pipeline, rerun an experiment, run IDs | `awino:awino-reproducibility` |
 
 Record which skills you actually used, so usage is auditable rather than assumed:
 

@@ -153,8 +153,7 @@ class PlanState:
     skill_status: dict[str, Any] | None = None
     stance_status: dict[str, Any] | None = None
     # Append-only trail of host-boundary activations (session start, user
-    # turn, tool result) recorded by the per-host adapters in
-    # ``awino.hosts``. Capped: the journal is the full record; this is the
+    # turn, tool result) recorded by host adapters. Capped: the journal is the full record; this is the
     # quick "who touched the plan and when" view.
     host_activity: list[dict[str, Any]] = field(default_factory=list)
     created_at: str = ""
@@ -415,7 +414,7 @@ def _apply(state: dict[str, Any], event: ControllerEvent) -> tuple[dict[str, Any
         }
         outcome.update(state["skill_status"])
     elif kind in ("host_session_started", "host_user_turn", "host_tool_result"):
-        # Host-boundary activation from one of the awino.hosts adapters.
+        # Host-boundary activation from a host adapter.
         # Records who touched the plan and when; never mutates plan
         # substance (scope, approvals, budgets). The journal holds the full
         # payload; host_activity is the bounded quick view.

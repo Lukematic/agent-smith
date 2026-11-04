@@ -69,6 +69,7 @@ ROOT_ALLOWED_DIRS = frozenset(
         "hooks",
         "knowledge",
         "memory",
+        "scripts",
         "session",
         "skills",
         "specs",

@@ -3,8 +3,10 @@ disposable, and render reports honestly."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
+import awino
 from awino.exam import PROBES, ProbeResult, render
 
 
@@ -96,4 +98,5 @@ def test_exam_environment_targets_only_its_disposable_fixture(tmp_path: Path, mo
     env = _exam_environment(tmp_path)
     assert env["AWINO_PROJECT"] == str(tmp_path)
     assert "SMITH_PROJECT" not in env
-    assert "awino" in env["PYTHONPATH"].lower()
+    package_src = str(Path(awino.__file__).resolve().parents[1])
+    assert package_src in env["PYTHONPATH"].split(os.pathsep)
