@@ -19,7 +19,6 @@ from awino import (
     capability,
     cli,
     completion_review,
-    controller,
     exam,
     fix,
     health,
@@ -1318,10 +1317,27 @@ def resume_command() -> None:
 @app.command("header")
 def header_command(
     plan_id: str = typer.Option(None, "--plan", help="Specific plan id"),
+    prompt: str = typer.Option(
+        None, "--prompt", help="The user's message: adds per-prompt mode and stance"
+    ),
 ) -> None:
-    """Print the canonical A.W.I.N.O. status header from stored facts."""
+    """Print the canonical A.W.I.N.O. status header from stored facts.
+
+    Copy the line verbatim. With --prompt it computes the same per-prompt mode
+    and stance the UserPromptSubmit hook injects (for hosts without a hook).
+    """
+    from awino import header
+
     workspace = _workspace()
-    _echo(controller.render_header(workspace.state_root, plan_id))
+    _echo(
+        header.render(
+            workspace.state_root,
+            workspace.project.root,
+            prompt=prompt,
+            catalog=_skill_catalog() if prompt else None,
+            plan_id=plan_id,
+        )
+    )
 
 
 @app.command("start")

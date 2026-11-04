@@ -1052,54 +1052,10 @@ def _get_or_create(
 
 
 def render_header(state_root: Path, plan_id: str | None = None) -> str:
-    """The canonical header line built from stored facts only:
-    [A.W.I.N.O. | phase: <p> | loop: <l> | run: <r> | knowledge: <n>/3 | skill: <s> | stance: <st> | host: <h>]
-    """
-    import contextlib
+    """The canonical header line, built from stored facts only (see awino.header)."""
+    from awino import header
 
-    from awino.enforce import Ledger
-    from awino.knowledge import KnowledgeStore
-    from awino.paths import AwinoPaths
-
-    ledger = Ledger(state_root)
-    run_id = "none"
-    loop = "direct"
-    phase = "idle"
-    skill = "none"
-    stance = "advisor"
-    host = "unrecorded"
-
-    cur = ledger.inspect_current()
-    ctl: PlanController | None = None
-    if plan_id:
-        with contextlib.suppress(Exception):
-            ctl = PlanController.load(state_root, plan_id)
-    elif cur.status == "active" and cur.run:
-        run_id = cur.run.run_id
-        loop = cur.run.loop
-        with contextlib.suppress(Exception):
-            ctl = PlanController.load(state_root, f"machine-{run_id}")
-
-    if ctl is not None:
-        snap = ctl.status_snapshot()
-        phase = snap["status"]
-        if snap.get("skill_status"):
-            skill = snap["skill_status"]["skill"]
-        if snap.get("stance_status"):
-            stance = snap["stance_status"]["stance"]
-        if snap.get("host_activity"):
-            host = snap["host_activity"][-1]["host"]
-
-    k_count = 0
-    with contextlib.suppress(Exception):
-        paths = AwinoPaths.discover(state_root.parent)
-        store = KnowledgeStore(paths, accounting_key=f"plan-{ctl.plan_id}" if ctl else "default")
-        k_count = len(store.opened)
-
-    return (
-        f"[A.W.I.N.O. | phase: {phase} | loop: {loop} | run: {run_id} | "
-        f"knowledge: {k_count}/3 | skill: {skill} | stance: {stance} | host: {host}]"
-    )
+    return header.render(state_root, state_root.parent, plan_id=plan_id)
 
 
 def for_plan(

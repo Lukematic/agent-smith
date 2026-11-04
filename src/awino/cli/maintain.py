@@ -702,6 +702,12 @@ def _run_hook(event: str) -> None:
             # A JSON envelope here named the wrong event (UserPromptSubmit) and was
             # mixed with plain lines, so the model saw raw JSON.
             _echo("\n".join(lines))
+        from awino import header as header_mod
+
+        _echo(
+            "Begin your first reply with this exact line: "
+            + header_mod.render(workspace.state_root, workspace.project.root)
+        )
         _hook_freshness()
         block = _resume_block(workspace, session_id)
         if block:
@@ -716,10 +722,21 @@ def _run_hook(event: str) -> None:
         )
         return
     if event == "prompt":
-        if intent and intent.source == "confirmed":
-            context = project_guard.project_context(intent)
-            _echo(project_guard.emit(project_guard.prompt_context(context)))
+        # Claude Code expects exactly ONE JSON object on stdout; several
+        # concatenated objects are invalid and the injection may be dropped.
+        parts: list[str] = []
         prompt_text = str(payload.get("prompt") or "").strip()
+        from awino import header as header_mod
+
+        facts = header_mod.facts(
+            workspace.state_root,
+            workspace.project.root,
+            prompt=prompt_text,
+            catalog=_skill_catalog() if prompt_text else None,
+        )
+        parts.extend(header_mod.guidance(facts))
+        if intent and intent.source == "confirmed":
+            parts.append(project_guard.project_context(intent))
         if prompt_text:
             # Routing + stance, injected as context so the persona sees what
             # dispatch would do and which posture the words call for. Advisory
@@ -744,8 +761,7 @@ def _run_hook(event: str) -> None:
                 f"[awino] {line}"
                 for line in deepplan.where(workspace.state_root, workspace.project.root)
             )
-            if lines:
-                _echo(project_guard.emit(project_guard.prompt_context("\n".join(lines))))
+            parts.extend(lines)
             if session_id == "unknown":
                 session = session_state.load(workspace.state_root)
                 session_id = session.session_id if session else "unknown"
@@ -759,16 +775,13 @@ def _run_hook(event: str) -> None:
             )
             session_log.append(workspace.state_root, session_id, "user_turn", prompt_text)
             if repeat is not None:
-                _echo(
-                    project_guard.emit(
-                        project_guard.prompt_context(
-                            f"[awino] this looks similar to what you said at turn "
-                            f"{repeat.turn}: {repeat.text[:120]!r}. If the agent is asking "
-                            "you to repeat an instruction it should already have, that is "
-                            "the exact failure this note exists to surface."
-                        )
-                    )
+                parts.append(
+                    f"[awino] this looks similar to what you said at turn "
+                    f"{repeat.turn}: {repeat.text[:120]!r}. If the agent is asking "
+                    "you to repeat an instruction it should already have, that is "
+                    "the exact failure this note exists to surface."
                 )
+        _echo(project_guard.emit(project_guard.prompt_context("\n".join(parts))))
         return
     if event == "pre-tool":
         if intent and intent.source == "confirmed":
