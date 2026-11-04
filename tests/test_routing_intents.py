@@ -135,7 +135,7 @@ def test_stances_follow_the_humans_words(request_text: str, expected: str | None
 
 
 def test_a_discovered_test_command_keeps_a_small_fix_to_one_attempt(tmp_path: Path) -> None:
-    (tmp_path / "test_stats.py").write_text("def test_x():\n    assert True\n")
+    (tmp_path / "test_stats.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")
     found = provision.discover_verification(tmp_path)
     assert found == ("python -m pytest -q", "Python test files")
     choice = ladder.choose("fix the ZeroDivisionError", "awino-debug", found[0], [])
@@ -143,9 +143,9 @@ def test_a_discovered_test_command_keeps_a_small_fix_to_one_attempt(tmp_path: Pa
 
 
 def test_npm_test_script_counts_as_verification(tmp_path: Path) -> None:
-    (tmp_path / "package.json").write_text('{"scripts": {"test": "vitest run"}}')
+    (tmp_path / "package.json").write_text('{"scripts": {"test": "vitest run"}}', encoding="utf-8")
     assert provision.discover_verification(tmp_path) == ("npm test", "package.json scripts.test")
     (tmp_path / "package.json").write_text(
-        '{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1"}}'
+        '{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1"}}', encoding="utf-8"
     )
     assert provision.discover_verification(tmp_path) is None

@@ -279,6 +279,13 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"(don'?t|do not) know what (to build|yet|it should be)|not sure what (to build|it should do))\b",
             _STRONG,
         ),
+        # Outranks Deep Plan's generic "before we write ..." when the thing being
+        # settled is what the project is for, i.e. before there is a spec at all.
+        (
+            r"\b(what (this|the|our) (project|repo|codebase|app) is (for|supposed to)|"
+            r"before (we|i|you) write (a|the) (spec|requirements?|prd))\b",
+            _STRONG + 12,
+        ),
     ),
     "awino-rpi": (
         (
@@ -344,7 +351,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(set ?up (this|the|a|my|our)? ?(project|repo|environment|venv|toolchain|dev env\w*)|"
             r"scaffold\w*|bootstrap\w*|initiali[sz]e (the |this )?(project|repo)|create a venv|"
-            r"install (the )?dependencies)\b",
+            r"install (the )?dependencies|set ?up awino|(first time|new to) (using )?awino|"
+            r"awino (folder|dir\w*) is (missing|gone)|get (it|this|the project) ready)\b",
             _STRONG,
         ),
     ),
@@ -358,7 +366,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     "awino-reproducibility": (
         (
             r"\b(reproducib\w*|run ids?|snapshots?|provenance|audit trail|"
-            r"experiment tracking|rerun\w* (it|the)|data pipeline)\b",
+            r"experiment tracking|rerun\w* (it|the|this)|re-?run (this|the|an?) (experiment|analysis)|"
+            r"reproduced? from scratch|data pipeline)\b",
             _STRONG,
         ),
     ),
@@ -479,3 +488,32 @@ def _read_skill(path: Path, source: str, precedence: int) -> Skill | None:
     if not name:
         return None
     return Skill(name, description, path.resolve(), source, precedence)
+
+
+# Short, stable status-header label per canonical skill. The header's ``mode``
+# field comes from this table (via the routed skill), never from the model.
+SKILL_MODES: dict[str, str] = {
+    "awino-author-agent": "author",
+    "awino-author-tool": "author",
+    "awino-bootstrap": "bootstrap",
+    "awino-brain": "brain",
+    "awino-config-review": "config-review",
+    "awino-consult": "consult",
+    "awino-debug": "debug",
+    "awino-deepplan": "deep-plan",
+    "awino-delegate": "build",
+    "awino-discover": "discover",
+    "awino-evidence": "research",
+    "awino-memory": "memory",
+    "awino-ralph": "build",
+    "awino-reproducibility": "research",
+    "awino-rpi": "build",
+    "awino-self-update": "self-update",
+    "awino-triage": "debug",
+    "awino-visualize": "visualize",
+}
+
+
+def mode_for_skill(name: str) -> str:
+    """The header mode label for a routed skill (the bare name if unmapped)."""
+    return SKILL_MODES.get(name, name.removeprefix("awino-"))

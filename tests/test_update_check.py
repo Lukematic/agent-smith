@@ -230,11 +230,15 @@ class TestUpdateCheckStandaloneClone:
         monkeypatch.chdir(origin)
         result = CliRunner().invoke(cli.app, ["update"])
         assert "AUTO_UPDATE  on" in result.output
-        saved = yaml.safe_load((_private_home / ".awino" / "update.yaml").read_text())
+        saved = yaml.safe_load(
+            (_private_home / ".awino" / "update.yaml").read_text(encoding="utf-8")
+        )
         assert saved["auto_check"] is True and saved["auto_apply"] is True
 
         CliRunner().invoke(cli.app, ["update", "--auto", "off"])
         result = CliRunner().invoke(cli.app, ["update"])
         assert "AUTO_UPDATE  on" not in result.output
-        saved = yaml.safe_load((_private_home / ".awino" / "update.yaml").read_text())
+        saved = yaml.safe_load(
+            (_private_home / ".awino" / "update.yaml").read_text(encoding="utf-8")
+        )
         assert saved["auto_check"] is False

@@ -279,7 +279,7 @@ def test_doc_mentions_finds_commands_in_docs(tmp_path: Path) -> None:
 def test_undocumented_commands_flagged(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     docs.mkdir()
-    (docs / "usage.md").write_text("Use `awino ask` to ask questions.\n")
+    (docs / "usage.md").write_text("Use `awino ask` to ask questions.\n", encoding="utf-8")
     mentions = hygiene.doc_mentions(docs)
     missing = hygiene.undocumented_commands(["ask", "doctor", "loop run"], mentions)
     assert missing == ["doctor", "loop run"]
@@ -335,7 +335,7 @@ def test_coverage_deep_flags_unexecuted_function(tmp_path: Path) -> None:
         "def live():\n    return 1\n\n\ndef dead():\n    return 2\n",
         encoding="utf-8",
     )
-    (proj / "use_live.py").write_text("import pkgmod\nprint(pkgmod.live())\n")
+    (proj / "use_live.py").write_text("import pkgmod\nprint(pkgmod.live())\n", encoding="utf-8")
     env = {**os.environ, "COVERAGE_FILE": str(proj / ".coverage")}
     run = subprocess.run(
         [sys.executable, "-m", "coverage", "run", "--source", "pkgmod", "use_live.py"],

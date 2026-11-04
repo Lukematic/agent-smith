@@ -250,7 +250,7 @@ def test_the_worked_example_passes_every_stage(stage: str) -> None:
 
 def test_full_session_with_checkpoints_and_growth(home: Path, state_root: Path) -> None:
     session = brain.start(state_root, "Riverside Water pipe breaks", "Sponsor email...")
-    assert (state_root / "brain" / ".gitignore").read_text() == "*\n"
+    assert (state_root / "brain" / ".gitignore").read_text(encoding="utf-8") == "*\n"
     assert brain.active(state_root).id == session.id
 
     assert brain.record(session, "you", YOU) == ["record 'problem' first"]
@@ -271,8 +271,8 @@ def test_full_session_with_checkpoints_and_growth(home: Path, state_root: Path) 
     for stage in ("plan", "report", "notes", "grow"):
         assert brain.record(session, stage, DOCS[stage]) == [], stage
     assert session.next_stage() is None
-    assert (session.path / "report.md").read_text() == REPORT
-    assert (session.path / "speaker-notes.md").read_text() == NOTES
+    assert (session.path / "report.md").read_text(encoding="utf-8") == REPORT
+    assert (session.path / "speaker-notes.md").read_text(encoding="utf-8") == NOTES
 
     profile = brain.profile_text()
     assert "water utility capital planning" in profile
@@ -473,11 +473,13 @@ def test_cli_walks_a_session(project: Path) -> None:
     session = brain.active(cli._workspace().state_root)
     assert session is not None
 
-    (session.path / "problem.md").write_text(PROBLEM.replace("- Fact:", "- Note:"))
+    (session.path / "problem.md").write_text(
+        PROBLEM.replace("- Fact:", "- Note:"), encoding="utf-8"
+    )
     out = runner.invoke(cli.app, ["brain", "record", "problem"])
     assert out.exit_code == 1 and "NOT_YET" in out.output and "Fact:" in out.output
 
-    (session.path / "problem.md").write_text(PROBLEM)
+    (session.path / "problem.md").write_text(PROBLEM, encoding="utf-8")
     out = runner.invoke(cli.app, ["brain", "record", "problem"])
     assert out.exit_code == 0 and "CHECKPOINT" in out.output
 

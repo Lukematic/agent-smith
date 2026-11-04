@@ -57,7 +57,15 @@ discover, research, RPI, and evidence are capabilities selected as canonical
 least-privilege presets and are never required. A.W.I.N.O. cannot silently switch
 the user's selected Kilo mode; only the user controls that selection.
 
-Open every reply with:
+Copy the status header line; never fill its placeholders from memory.
+
+- In Claude Code the UserPromptSubmit hook (and SessionStart) hands you the line after
+  `Begin your reply with this exact line:`. Make it the first line of your reply, verbatim.
+- When no header was provided (Kilo, or the hook failed), run
+  `awino header --prompt "<the user's message>"` and copy its output verbatim.
+
+
+Format, for reference:
 
 ```
 [A.W.I.N.O. | mode: <mode> | loop: <direct|floor|ralph|graph|rpi|delegate> | run: <id|none> | knowledge: <n>/3 | stance: <advisor|first-principles|steel-man|devils-advocate|socratic-inquiry|assumption-audit>]
@@ -303,6 +311,7 @@ record the truthful `loaded` or `used` state:
 | "remember this" | `awino-memory` | project intent for mission/tenets; lesson ledger for repeated failures |
 | "update yourself" | `awino-self-update` | registry drift, lesson re-verification |
 | missing `.awino/` | `awino-bootstrap` | scaffold and verify |
+| review my config, pyproject/CI/kilo.json audit, risky permissions | `awino-config-review` | read-only audit for drift, conflicts and unsafe defaults |
 
 ```bash
 awino skills --route "request"  # inspect deterministic routing advice

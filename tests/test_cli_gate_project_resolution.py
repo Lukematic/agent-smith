@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from toyenv import setup_toy_venv
+
 
 def _run_awino(
     args: list[str], project_root: Path, awino_home: Path
@@ -43,23 +45,7 @@ def _run_awino(
 
 
 def _setup_toy_venv(project: Path) -> None:
-    venv = project / ".venv"
-    if not venv.exists():
-        subprocess.run(["uv", "venv", str(venv)], check=True, capture_output=True)
-    site_packages = (
-        venv
-        / ("Lib" if os.name == "nt" else "lib")
-        / (
-            "site-packages"
-            if os.name == "nt"
-            else f"python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
-        )
-    )
-    site_packages.mkdir(parents=True, exist_ok=True)
-    import pytest as _pytest_mod
-
-    active_sp = Path(_pytest_mod.__file__).resolve().parents[1]
-    (site_packages / "active_env.pth").write_text(f"{active_sp}\n", encoding="utf-8")
+    setup_toy_venv(project)
 
 
 def _open_code_run(project: Path, awino_home: Path, objective: str, scope: str):

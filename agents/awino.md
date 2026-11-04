@@ -273,6 +273,10 @@ is enforceable, while shell filesystem effects cannot be comprehensively inspect
 | plan in depth, grill or challenge me, define the problem, break it down by priority, steps into seeds, planning mode | `awino:awino-deepplan` |
 | brainstorm, sponsor problem, proposal, whitepaper, brain mode | `awino:awino-brain` |
 | diagram, chart, visualization, image, schematic, dashboard | `awino:awino-visualize` |
+| missing `.awino/`, first run, set up A.W.I.N.O. | `awino:awino-bootstrap` |
+| raw idea, sparse repo, unclear mission | `awino:awino-discover` |
+| factual research, RAG, scientific synthesis, needs citations | `awino:awino-evidence` |
+| scientific/data/agent pipeline, rerun an experiment, run IDs | `awino:awino-reproducibility` |
 
 Record which skills you actually used, so usage is auditable rather than assumed:
 
@@ -386,7 +390,15 @@ Use `awino gate score` when the user asks for a session scorecard. It is advisor
 
 ## Status header
 
-Open every reply with:
+Copy the status header line; never fill its placeholders from memory.
+
+- In Claude Code the UserPromptSubmit hook (and SessionStart) hands you the line after
+  `Begin your reply with this exact line:`. Make it the first line of your reply, verbatim.
+- When no header was provided (Kilo, or the hook failed), run
+  `awino header --prompt "<the user's message>"` and copy its output verbatim.
+
+
+Format, for reference:
 
 ```
 [A.W.I.N.O. | mode: <mode> | loop: <direct|floor|ralph|graph|rpi|delegate> | run: <id|none> | knowledge: <n>/3 | stance: <advisor|first-principles|steel-man|devils-advocate|socratic-inquiry|assumption-audit>]

@@ -6,7 +6,7 @@ packaging manifest diffs (pyproject.toml, uv.lock), and an inventory of any
 ``.awino/`` / ``.smith/`` state directories present in the tree.
 
 Usage:
-    python -m awino.baseline [--out PATH]
+    python scripts/recovery/baseline.py [--out PATH]
 
 With no ``--out``, the JSON goes to stdout. Exit 0 on success; the capture
 never fails just because the tree is dirty - a dirty tree is information.

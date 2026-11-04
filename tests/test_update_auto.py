@@ -45,7 +45,7 @@ def clone(tmp_path: Path) -> tuple[Path, Path]:
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     seed = tmp_path / "seed"
     git(tmp_path, "clone", "-q", str(origin), str(seed))
-    (seed / "a.txt").write_text("1\n")
+    (seed / "a.txt").write_text("1\n", encoding="utf-8")
     git(seed, "add", "-A")
     git(seed, "commit", "-qm", "one")
     git(seed, "push", "-q", "origin", "HEAD:main")
@@ -55,7 +55,7 @@ def clone(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def _push_new_commit(seed: Path) -> None:
-    (seed / "a.txt").write_text("2\n")
+    (seed / "a.txt").write_text("2\n", encoding="utf-8")
     git(seed, "commit", "-qam", "two")
     git(seed, "push", "-q", "origin", "HEAD:main")
 
@@ -66,7 +66,7 @@ def test_check_remote_sees_new_commits_without_changing_code(clone) -> None:
     _push_new_commit(seed)
     behind, detail = updater.check_remote(installed)
     assert behind == 1 and "behind=1" in detail
-    assert (installed / "a.txt").read_text() == "1\n"  # running code untouched
+    assert (installed / "a.txt").read_text(encoding="utf-8") == "1\n"  # running code untouched
 
 
 def test_check_remote_explains_what_it_could_not_do(tmp_path: Path) -> None:
@@ -99,7 +99,7 @@ def test_auto_check_runs_once_a_day_and_remembers(home: Path, clone, monkeypatch
 
     updater.clear_pending()
     assert updater.auto_check(installed, now=now + timedelta(hours=22)) is None
-    saved = yaml.safe_load((home / ".awino" / "update.yaml").read_text())
+    saved = yaml.safe_load((home / ".awino" / "update.yaml").read_text(encoding="utf-8"))
     assert saved["auto_check"] is True
 
 
@@ -120,7 +120,7 @@ def _modes_file(project: Path, slugs: list[str]) -> Path:
 
 
 def _slugs(path: Path) -> list[str]:
-    return [m["slug"] for m in yaml.safe_load(path.read_text())["customModes"]]
+    return [m["slug"] for m in yaml.safe_load(path.read_text(encoding="utf-8"))["customModes"]]
 
 
 def test_update_adds_and_refreshes_awino_modes_and_keeps_the_users_own(
@@ -133,7 +133,7 @@ def test_update_adds_and_refreshes_awino_modes_and_keeps_the_users_own(
     outcome = {slug: o for _t, slug, o in changes}
     assert outcome["awino-brain"] == "ADDED"
     assert outcome["awino"] == "UPDATED" and outcome["awino-consult"] == "UPDATED"
-    entries = yaml.safe_load(path.read_text())["customModes"]
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))["customModes"]
     assert [m["slug"] for m in entries][:3] == ["mine", "awino", "awino-consult"]
     assert entries[0]["roleDefinition"] == "mine"  # the user's own mode is untouched
     assert entries[1]["roleDefinition"] != "mine"  # A.W.I.N.O.'s mode is current again
@@ -145,9 +145,9 @@ def test_update_leaves_mode_files_without_awino_alone(home: Path, tmp_path: Path
     project = tmp_path / "proj"
     project.mkdir()
     path = _modes_file(project, ["mine"])
-    before = path.read_text()
+    before = path.read_text(encoding="utf-8")
     assert modes.sync_awino_modes(Path("/tmp/awino"), project) == []
-    assert path.read_text() == before
+    assert path.read_text(encoding="utf-8") == before
 
 
 # ── a new session installs a waiting update by itself ───────────────────────

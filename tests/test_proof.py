@@ -245,7 +245,7 @@ def test_verify_names_tampered_file(
     pack = tmp_path / "pack"
     _export(cli_runner, project, pack)
     brief = pack / "brief.md"
-    brief.write_text(brief.read_text(encoding="utf-8") + "\nforged claim\n")
+    brief.write_text(brief.read_text(encoding="utf-8") + "\nforged claim\n", encoding="utf-8")
     clean = tmp_path / "clean"
     clean.mkdir()
     monkeypatch.chdir(clean)

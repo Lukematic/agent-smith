@@ -566,9 +566,40 @@ pending decision, and next action. A closed run may appear as stale rather than 
 
 ## Expected communication
 
+### The status header
+
+Every reply opens with one line, for example:
+
+```text
+[A.W.I.N.O. | mode: research | loop: direct | run: none | knowledge: 0/3 | stance: research-intake]
+[A.W.I.N.O. | mode: debug | loop: direct | run: none | knowledge: 0/3 | stance: advisor | skill: awino-debug]
+```
+
+The harness computes this line; the model only copies it. In Claude Code, the
+`UserPromptSubmit` hook routes each message and hands the model the exact line,
+and the session-start hook prints it once. Where no hook runs (Kilo, or a hook
+that failed), the agent runs `awino header --prompt "<your message>"` and copies
+that output.
+
+- `mode` is what this message is: `research`, `debug`, `deep-plan`, `build`,
+  `consult`, `author` and so on, `ask` when two workflows tie, or `direct` for
+  a plain answer.
+- `stance` is how the agent is engaging: `advisor` by default, `research-intake`
+  when you ask it to research, `steel-man` when you ask for its opinion.
+- `loop` and `run` name the active gated run, if any; `knowledge` counts the
+  chapters opened this session.
+
+To see what a message will route to, without a model, run
+`awino header --prompt "research how other agents handle approvals"`.
+
+If the header stays on the same mode for every message, the prompt hook is not
+running. Check that the plugin is enabled (`/plugin`) and the hooks load
+(`/hooks`), and update to the latest plugin: before 0.9.6 the hook only hinted
+at the fields and the model filled them in itself.
+
 Expect the controller to:
 
-- lead with `[A.W.I.N.O. | mode: ... | run: ... | knowledge: ...]`;
+- lead with the status header above;
 - show the first-session orientation fields;
 - state the route or loop and why it fits;
 - distinguish confirmed facts, sourced claims, and inference;
@@ -585,6 +616,7 @@ Expect the controller to:
 | Mission is unknown or derived | Run `awino onboard`, answer the next field with `--set`, then `--confirm`. |
 | Persona or skills missing | Run `awino install-status`, then `awino install --force` if a refresh is intended. |
 | Modes missing | Run `awino mode-status`, `awino install-mode`, then reload the editor. |
+| Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |
