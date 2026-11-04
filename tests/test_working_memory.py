@@ -105,6 +105,11 @@ def test_moves_summary_reports_only_what_moved_since_cutoff(
     loop_id = _loop_id()
     checklist.note_loop_created(loop_id, "rpi", "refactor the parser", "research")
     cutoff = working_memory._now_iso()
+    # Windows clocks on Python 3.12 tick every ~15 ms: without this, the
+    # move below can carry the cutoff's own timestamp and is (correctly)
+    # not "since" it.
+    while working_memory._now_iso() <= cutoff:
+        pass
     checklist.note_phase(loop_id, "research", "pair-plan")
 
     moves = checklist.moves_since(cutoff)

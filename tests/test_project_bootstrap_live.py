@@ -31,6 +31,8 @@ def test_black_box_fixture_matrix(tmp_path: Path, monkeypatch) -> None:
 
     package = tmp_path / "package"
     package.mkdir()
-    (package / "package.json").write_text(json.dumps({"scripts": {"test": "node test.js"}}))
+    (package / "package.json").write_text(
+        json.dumps({"scripts": {"test": "node test.js"}}), encoding="utf-8"
+    )
     assert Toolchain(package).manager[0] is Manager.NONE
     assert Toolchain(package).runner[0] is Runner.NPM_SCRIPTS

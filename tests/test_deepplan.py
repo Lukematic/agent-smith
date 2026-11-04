@@ -653,7 +653,9 @@ def test_a_plan_edited_after_compile_must_be_shown_again(session: deepplan.Sessi
         deepplan.approvable_plan(session)
     plan = deepplan.compile_plan(session)
     assert deepplan.approvable_plan(session) == plan
-    plan.write_text(plan.read_text(encoding="utf-8") + "\n- [ ] sneak in a refactor\n")
+    plan.write_text(
+        plan.read_text(encoding="utf-8") + "\n- [ ] sneak in a refactor\n", encoding="utf-8"
+    )
     with pytest.raises(deepplan.PlanError, match="no longer matches"):
         deepplan.approvable_plan(session)
 
@@ -783,7 +785,7 @@ def test_cli_walks_a_session_into_a_bound_run(project: Path) -> None:
     assert run.plan_decisions[-1].plan_sha256 == hashlib.sha256(plan.read_bytes()).hexdigest()
     assert "notes/app.py" in run.file_scope
     assert ledger.validate_plan(run_id) == []
-    progress = (session.path / "progress.md").read_text()
+    progress = (session.path / "progress.md").read_text(encoding="utf-8")
     assert progress.count("- [ ] Phase") == 3 and "- [ ] Phase 3 (P2):" in progress
     assert "executing, 0/2 P0 phases verified" in _where(project)
     assert "awino deepplan done 1" in _where(project)
@@ -821,7 +823,7 @@ def test_cli_walks_a_session_into_a_bound_run(project: Path) -> None:
     assert "FOLLOW_UP  phase 3 (P2) Count notes per user" in out
 
     # Ticking boxes in plan.md would void the approval; progress.md is where they go.
-    plan.write_text(plan.read_text().replace("- [ ]", "- [x]", 1), encoding="utf-8")
+    plan.write_text(plan.read_text(encoding="utf-8").replace("- [ ]", "- [x]", 1), encoding="utf-8")
     with pytest.raises(LedgerError, match="PLAN_INVALID"):
         ledger.record(run_id, Gate.TESTED, "python -c pass")
     assert "PLAN_INVALID" in _gate(runner, "record", "linted", "--cmd", "python -c pass", code=1)
@@ -1026,7 +1028,9 @@ def test_a_changed_step_is_not_carried_over(session: deepplan.Session, project: 
     out = _run(runner, "go", "--by", "Luke", "--note", "approved again")
     assert "RECHECK" not in out and "CARRIED" not in out
     assert deepplan.done_phases(session) == set()
-    assert "- [ ] Phase 1 (P0): One table per user" in (session.path / "progress.md").read_text()
+    assert "- [ ] Phase 1 (P0): One table per user" in (session.path / "progress.md").read_text(
+        encoding="utf-8"
+    )
 
 
 def test_reapproval_is_allowed_when_only_the_scope_changed(
