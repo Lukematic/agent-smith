@@ -74,20 +74,34 @@ def facts(
         if detected is not None:
             current, detected_flag = detected.name, True
         if catalog is not None:
+            research_words = detected is not None and detected.name == "research-intake"
             decision = dispatch.decide(text, catalog)
             if decision.confidence == "high" and decision.skill is not None:
                 skill = decision.skill.name
                 mode = mode_for_skill(skill)
+                # A route won only by a word in the skill's name ("agents" ->
+                # author-agent) is weaker than research language in the
+                # request: report research and claim no skill. An intent
+                # phrase or concrete failure vocabulary still wins.
+                if (
+                    research_words
+                    and mode != "research"
+                    and not _phrase_backed(text, skill, catalog)
+                ):
+                    mode, skill = "research", plan_skill
             elif decision.confidence == "ambiguous":
                 alts = tuple(s.name for s in decision.alternatives)
                 question = decision.question
                 mode = "ask"
                 # Research language in the words is a second, independent signal:
-                # it settles the mode when the tied skills include research ones.
-                if detected is not None and detected.name == "research-intake":
+                # it settles the mode when the tied skills include research ones,
+                # or when no tied skill has an intent phrase behind it.
+                if research_words:
                     narrowed = tuple(a for a in alts if mode_for_skill(a) == "research")
                     if narrowed:
                         mode, alts = "research", narrowed
+                    elif not any(_phrase_backed(text, a, catalog) for a in alts):
+                        mode, alts, question = "research", (), None
                 # A tie on shared words alone ("what can you do?") names no
                 # workflow: answer directly instead of asking which skill.
                 if mode == "ask" and not intent_scores(text):
@@ -100,6 +114,15 @@ def facts(
         k_count = len(store.opened)
 
     return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag)
+
+
+def _phrase_backed(text: str, skill: str, catalog: SkillCatalog) -> bool:
+    """Whether more than a shared name word routed `text` to `skill`: one of
+    the skill's intent phrases fired, or the concrete-intent override did."""
+    if intent_scores(text).get(skill):
+        return True
+    rec = catalog.recommend(text)
+    return rec is not None and rec.score == 100 and rec.skill.name == skill
 
 
 def line(f: HeaderFacts) -> str:

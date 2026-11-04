@@ -58,6 +58,33 @@ def test_ambiguous_prompt_is_ask(project: Path, catalog: SkillCatalog) -> None:
     assert len(facts.alternatives) >= 2
 
 
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "research how other agents handle approvals",
+        "research how other coding agents do checkpoints and write it up",
+    ],
+)
+def test_research_language_beats_a_name_word_match(
+    project: Path, catalog: SkillCatalog, prompt: str
+) -> None:
+    # "agents" shares a word with awino-author-agent's name, which alone made
+    # it a high-confidence route (mode: author) for a plain research request.
+    facts = header.facts(project / ".awino", project, prompt=prompt, catalog=catalog)
+    assert facts.mode == "research", facts
+    assert facts.stance == "research-intake"
+    assert facts.skill is None or SKILL_MODES.get(facts.skill) == "research", facts
+
+
+def test_an_author_intent_phrase_still_routes_to_author(
+    project: Path, catalog: SkillCatalog
+) -> None:
+    facts = header.facts(
+        project / ".awino", project, prompt="write a new agent that reviews PRs", catalog=catalog
+    )
+    assert facts.mode == "author", facts
+
+
 @pytest.mark.parametrize("prompt", ["hi, what can you do?", "help me write a report"])
 def test_a_tie_on_shared_words_alone_is_direct(
     project: Path, catalog: SkillCatalog, prompt: str
