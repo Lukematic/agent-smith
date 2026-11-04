@@ -190,5 +190,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.9.5"
+  "version": "0.9.6"
 }
