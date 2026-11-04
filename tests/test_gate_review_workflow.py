@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from awino.enforce import CONTRACTS, Gate, TaskClass
+from toyenv import setup_toy_venv
 
 assert Gate.REVIEWED in CONTRACTS[TaskClass.REFACTOR], "test assumes refactor requires REVIEWED"
 
@@ -89,32 +90,7 @@ def _toy_project(tmp_path: Path, name: str = "toy-project") -> Path:
 
 
 def _setup_toy_venv(project: Path) -> None:
-    venv = project / ".venv"
-    if not venv.exists():
-        # Pin the venv to the interpreter running the tests so the .pth below
-        # lands in a site-packages the toy venv's python actually reads.
-        subprocess.run(
-            ["uv", "venv", "--python", sys.executable, str(venv)],
-            check=True,
-            capture_output=True,
-        )
-    venv_python = (
-        venv
-        / ("Scripts" if os.name == "nt" else "bin")
-        / ("python.exe" if os.name == "nt" else "python")
-    )
-    purelib = subprocess.run(
-        [str(venv_python), "-c", "import sysconfig;print(sysconfig.get_paths()['purelib'])"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    site_packages = Path(purelib)
-    site_packages.mkdir(parents=True, exist_ok=True)
-    import pytest as _pytest_mod
-
-    active_sp = Path(_pytest_mod.__file__).resolve().parents[1]
-    (site_packages / "active_env.pth").write_text(f"{active_sp}\n", encoding="utf-8")
+    setup_toy_venv(project)
 
 
 def _explain(project: Path, run_id: str, *outputs: subprocess.CompletedProcess[str]) -> str:
