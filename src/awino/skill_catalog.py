@@ -479,3 +479,32 @@ def _read_skill(path: Path, source: str, precedence: int) -> Skill | None:
     if not name:
         return None
     return Skill(name, description, path.resolve(), source, precedence)
+
+
+# Short, stable status-header label per canonical skill. The header's ``mode``
+# field comes from this table (via the routed skill), never from the model.
+SKILL_MODES: dict[str, str] = {
+    "awino-author-agent": "author",
+    "awino-author-tool": "author",
+    "awino-bootstrap": "bootstrap",
+    "awino-brain": "brain",
+    "awino-config-review": "config-review",
+    "awino-consult": "consult",
+    "awino-debug": "debug",
+    "awino-deepplan": "deep-plan",
+    "awino-delegate": "build",
+    "awino-discover": "discover",
+    "awino-evidence": "research",
+    "awino-memory": "memory",
+    "awino-ralph": "build",
+    "awino-reproducibility": "research",
+    "awino-rpi": "build",
+    "awino-self-update": "self-update",
+    "awino-triage": "debug",
+    "awino-visualize": "visualize",
+}
+
+
+def mode_for_skill(name: str) -> str:
+    """The header mode label for a routed skill (the bare name if unmapped)."""
+    return SKILL_MODES.get(name, name.removeprefix("awino-"))

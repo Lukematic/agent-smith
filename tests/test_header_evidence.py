@@ -17,7 +17,7 @@ def test_render_header_default_state(tmp_path: Path) -> None:
     header = controller.render_header(state)
     assert (
         header
-        == "[A.W.I.N.O. | phase: idle | loop: direct | run: none | knowledge: 0/3 | skill: none | stance: advisor | host: unrecorded]"
+        == "[A.W.I.N.O. | mode: direct | loop: direct | run: none | knowledge: 0/3 | stance: advisor]"
     )
 
 
@@ -48,7 +48,6 @@ def test_render_header_with_active_plan_and_receipts(tmp_path: Path) -> None:
     assert "loop: ralph" in header
     assert "skill: awino-debug" in header
     assert "stance: steel-man" in header
-    assert "host: kilo" in header
 
 
 def test_header_cli_command(tmp_path: Path, monkeypatch) -> None:
@@ -57,4 +56,4 @@ def test_header_cli_command(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / ".awino").mkdir(parents=True, exist_ok=True)
     result = runner.invoke(app, ["header"])
     assert result.exit_code == 0
-    assert "[A.W.I.N.O. | phase:" in result.output
+    assert "[A.W.I.N.O. | mode:" in result.output

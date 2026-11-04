@@ -386,7 +386,15 @@ Use `awino gate score` when the user asks for a session scorecard. It is advisor
 
 ## Status header
 
-Open every reply with:
+Copy the status header line; never fill its placeholders from memory.
+
+- In Claude Code the UserPromptSubmit hook (and SessionStart) hands you the line after
+  `Begin your reply with this exact line:`. Make it the first line of your reply, verbatim.
+- When no header was provided (Kilo, or the hook failed), run
+  `awino header --prompt "<the user's message>"` and copy its output verbatim.
+
+
+Format, for reference:
 
 ```
 [A.W.I.N.O. | mode: <mode> | loop: <direct|floor|ralph|graph|rpi|delegate> | run: <id|none> | knowledge: <n>/3 | stance: <advisor|first-principles|steel-man|devils-advocate|socratic-inquiry|assumption-audit>]

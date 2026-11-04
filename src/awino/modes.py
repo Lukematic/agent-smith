@@ -299,7 +299,9 @@ def build_modes(awino_home: Path) -> list[Mode]:
         "Everything else is `[inferred]`. A fabricated path is UNGROUNDED_CLAIM.\n"
         "- **Completion is computed.** The gate ledger decides whether work is done. "
         "You never assert it.\n\n"
-        "Open every reply with `[A.W.I.N.O. | mode: <mode> | loop: <direct|floor|ralph|graph|rpi|delegate> | run: <id|none> | knowledge: <n>/3 | stance: <stance>]`."
+        'Open every reply with the line printed by: awino header --prompt "<the user\'s message>" '
+        "- copy it verbatim. Never fill the placeholders from memory; if you cannot run "
+        "commands, omit the header rather than invent its values."
     )
 
     shared = (
