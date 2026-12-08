@@ -127,3 +127,29 @@ def test_end_to_end_prompt_then_stop(tmp_path: Path) -> None:
     second = _hook("stop", _payload(t, stop_hook_active=True), project)
     assert second.returncode == 0
     assert second.stdout.strip() == ""
+
+
+def test_a_skill_expansion_is_not_a_new_human_turn(tmp_path: Path) -> None:
+    """Claude Code writes the loaded skill's text back as an isMeta user entry
+    right after the Skill call. 0.9.7 took that for a human turn, so every real
+    skill load fell into the "previous" turn and the guard always blocked."""
+    lines = [
+        {"type": "user", "message": {"role": "user", "content": "fix the bug"}},
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {"type": "tool_use", "name": "Skill", "input": {"skill": "awino:awino-debug"}}
+                ]
+            },
+        },
+        {
+            "type": "user",
+            "isMeta": True,
+            "message": {"content": [{"type": "text", "text": "Base directory for this skill"}]},
+        },
+        {"type": "assistant", "message": {"content": [{"type": "text", "text": "Fixed."}]}},
+    ]
+    path = tmp_path / "t.jsonl"
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    assert stop_guard.decide(_payload(path), _routed("awino-debug")) is None

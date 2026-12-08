@@ -189,6 +189,11 @@ def gate_open(
         "--loop",
         help="direct | floor | ralph | graph | rpi | delegate. Normally chosen by the ladder inside awino best; recorded on the run.",
     ),
+    continue_session: str = typer.Option(
+        "",
+        "--continue-session",
+        help="Why this run continues the task this session already served. Recorded on the run.",
+    ),
 ) -> None:
     """Open a run and print the gates it must satisfy before it can close."""
     if loop not in LOOPS:
@@ -223,6 +228,21 @@ def gate_open(
             _echo(f"ISSUE_FORMAT  {issue!r} does not match {intent.workflow.issue_pattern!r}")
             raise typer.Exit(2)
     linked_issue = _validate_issue(issue) if issue else None
+    one_task = bool(intent and intent.source == "confirmed")
+    if one_task:
+        # Check the session boundary BEFORE the run exists: a refusal must
+        # not leave an orphan run behind as the current one.
+        why = session_state.refusal(
+            _workspace().state_root,
+            None,
+            enforce_one_task=intent.workflow.one_task_per_session,
+            issue_id=linked_issue.id if linked_issue else None,
+            plan_path=str(plan_path) if plan_path else None,
+            continue_reason=continue_session,
+        )
+        if why:
+            _echo(f"NEW_SESSION_REQUIRED  {why}")
+            raise typer.Exit(2)
     ledger = _ledger()
     run = ledger.open(
         task_class,
@@ -241,16 +261,19 @@ def gate_open(
             intent.bootstrap.confirmed_by or "unknown",
             asdict(intent.bootstrap),
         )
-    if intent and intent.source == "confirmed":
-        try:
-            session_state.bind_run(
-                _workspace().state_root,
-                run.run_id,
-                enforce_one_task=intent.workflow.one_task_per_session,
-            )
-        except RuntimeError as exc:
-            _echo(f"NEW_SESSION_REQUIRED  {exc}")
-            raise typer.Exit(2) from exc
+    if continue_session.strip():
+        ledger.append_artifact(
+            run.run_id, "session-continuation", by or "agent", {"reason": continue_session}
+        )
+    if one_task:
+        session_state.bind_run(
+            _workspace().state_root,
+            run.run_id,
+            enforce_one_task=False,
+            issue_id=linked_issue.id if linked_issue else None,
+            plan_path=str(plan_path) if plan_path else None,
+            continue_reason=continue_session,
+        )
     _echo(f"RUN {run.run_id}  class={run.task_class}  loop={run.loop}")
     _echo(f"objective: {run.objective}")
     if run.file_scope:
