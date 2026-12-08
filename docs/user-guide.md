@@ -252,6 +252,12 @@ awino update --auto off      # never contact GitHub on startup
 awino update --check         # look right now, change nothing
 ```
 
+A Claude Code plugin install is a plain copy, not a Git clone. Since 0.9.7 the
+daily check compares its version with the published `.claude-plugin/plugin.json`
+on the repository's `main` branch and prints `UPDATE AVAILABLE  plugin 0.9.6 ->
+0.9.7`. Before 0.9.7 the check silently skipped plugin installs. For a plugin
+it only announces; installing still goes through `awino update`.
+
 Each new chat also refreshes its project's `.kilo/agent/awino.md` when it is out
 of date and still exactly as A.W.I.N.O. wrote it, so every project catches up as
 you use it. A.W.I.N.O.'s own modes are rewritten to the new version (the modes
@@ -597,6 +603,40 @@ running. Check that the plugin is enabled (`/plugin`) and the hooks load
 (`/hooks`), and update to the latest plugin: before 0.9.6 the hook only hinted
 at the fields and the model filled them in itself.
 
+Since 0.9.7 a mode is enforced, not just suggested:
+
+- A long request that ties between workflows stays `mode: ask` with at most
+  three canonical skills, and the agent must pick one, name it and load it.
+  Before 0.9.7 such a tie silently became `direct`, which is why modes seemed
+  never to fire. Short messages (eight words or fewer) still answer directly.
+- A `Stop` hook checks that the routed skill (or one of the tied ones) was
+  actually loaded with the Skill tool. If not, it sends the agent back once
+  to load it or say in one line why it does not apply. It never blocks twice
+  in one turn, and any error lets the turn end.
+- `awino reflect` replays your logged requests through the router, reports how
+  often a mode fired, and lists long requests that got none ("silent misses")
+  plus suggested fixes. It writes `.awino/reflections/<date>.md` and exits 1
+  while a silent miss remains.
+- Every prompt carries a **FOCUS** block: the mission (and whether you
+  confirmed it), the open run's objective, the task in progress and the next
+  ones by priority (P0 first) from Seeds, and the tracker state. The agent is
+  told to say how each reply moves the current task, to flag off-mission
+  requests and offer to park them as tasks, and to close a task once it is
+  verified (`awino work-close <id>`).
+- **Questions on triggers.** At most one per turn, highest first: you corrected
+  it (it restates and asks you to confirm); a planning turn with no confirmed
+  mission (it asks the next onboarding question, once per session); a planning
+  turn with no tracker (it offers Seeds, once per session); any planning turn
+  (it says back the goal and asks what it missed); and every 5 turns without a
+  question (it checks the current task is still the priority). The `Stop` hook
+  sends a reply back once if the due question was not asked.
+- Corrections you type and questions the agent asks are recorded in the
+  session log by the hooks themselves, so `awino reflect` and resume see them.
+
+Session start prints `REFLECT DUE` once 20
+  requests are logged and the last reflection is a week old, and it runs the
+  daily update check itself, so neither depends on the agent remembering to.
+
 Expect the controller to:
 
 - lead with the status header above;
@@ -617,6 +657,7 @@ Expect the controller to:
 | Persona or skills missing | Run `awino install-status`, then `awino install --force` if a refresh is intended. |
 | Modes missing | Run `awino mode-status`, `awino install-mode`, then reload the editor. |
 | Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
+| Real work keeps getting `mode: direct` | Run `awino reflect`; each silent miss it lists needs an intent phrase and a test case. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |

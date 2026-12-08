@@ -1,0 +1,32 @@
+# Replay corpus for `awino reflect --prompts`. One request per line, typed the way
+# people type. Lines 1-6 are from the session that triggered 0.9.7; the rest were
+# written afterwards as a held-out check. Exception: the "draw me the flow",
+# "split ... across two agents" and "rerun last week's experiment" lines exposed
+# misroutes and were then used to tune phrases, so they are no longer held out.
+we need to do the latest update to it please analyze it and make sure the modes are firing it should be able to reason on its own and thhenn follow plans autonomously as a helper do you havbe any frameworks to assist or improve it
+also in https://github.com/e2b-dev/awesome-ai-agents what could help
+its supposed to follow and execute agents/awino.md but it fills like its never firing the modes like it should and I wonder what and how we can improbes
+ok make a plan stress test it and then make the uopdates and then run simulations and make sure that wits opeating and make it work as well as check for updaes aoften and then also have it reflect and see what it can improve on
+can you compare these frameworks for me
+upgrade the plugin to the newest version
+the deepplan skill never kicks in when I ask for a plan
+hooks aren't triggering on my windows machine anymore
+come up with a plan for moving the ledger to sqlite and then do it
+which library should we use for the vector store, chroma or pgvector
+honestly is there an update for awino i feel like im on an old one
+pytest keeps failing on test_header after my change, can you look
+go through the whole repo and clean up anything that looks half finished
+I want it to run every night and open a PR with whatever it fixed
+explain how the gate ledger decides a run is complete
+write a proposal for my sponsor about agent evaluation at the lab
+draw me the flow from prompt hook to stop hook
+split the docs rewrite and the test cleanup across two agents
+keep going until ruff and pytest are both clean
+remember that we deploy from the release branch not main
+check my justfile and the CI workflow for drift
+make me a subagent that reviews dependency bumps
+set up awino in this new repo
+what papers on agent self-reflection should I read, with citations
+rerun last week's experiment with the same seeds and config
+the agent keeps ignoring the scope I give it and edits other files
+refactor the updater into smaller modules without changing behaviour

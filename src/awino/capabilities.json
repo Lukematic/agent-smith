@@ -127,6 +127,7 @@
     "cmd:proof export",
     "cmd:proof verify",
     "cmd:push",
+    "cmd:reflect",
     "cmd:registry-json",
     "cmd:release publish",
     "cmd:release push",
@@ -162,6 +163,7 @@
     "hook:PreCompact",
     "hook:PreToolUse",
     "hook:SessionStart",
+    "hook:Stop",
     "hook:UserPromptSubmit",
     "skill:awino-author-agent",
     "skill:awino-author-tool",
@@ -190,5 +192,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.9.6"
+  "version": "0.9.7"
 }

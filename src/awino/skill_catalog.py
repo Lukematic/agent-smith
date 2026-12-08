@@ -257,6 +257,19 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             _STRONG + 6,
         ),
         (r"\bwhy (does|did|is) (my|the|our) (\w+ )?agent\b", _STRONG + 6),
+        # "the modes never fire", "skills aren't loading": the harness itself
+        # misbehaving is a triage job, not a request to author a new tool.
+        (
+            r"\b(modes?|skills?|hooks?|rout(er|ing)|persona)\b.{0,40}\b(never|not|isn'?t|aren'?t|"
+            r"don'?t|doesn'?t|won'?t|stopped)\b.{0,20}\b(fir\w*|trigger\w*|load\w*|kick\w* in|"
+            r"rout\w*|activat\w*)",
+            _STRONG + 6,
+        ),
+        (
+            r"\b(never|not|isn'?t|aren'?t|stopped) (\w+ ){0,1}(fir\w*|trigger\w*|load\w*|activat\w*) "
+            r"(\w+ ){0,2}(modes?|skills?|hooks?|router|persona)\b",
+            _STRONG + 6,
+        ),
     ),
     "awino-consult": (
         (
@@ -267,6 +280,14 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(harness|context (window|management|engineering)|manage context|prompt caching|"
             r"multi-agent pattern|agent pattern|tool design|subagents? vs|orchestration pattern)\b",
+            _STRONG,
+        ),
+        # Choosing between options is a consult, not a request to build one.
+        (
+            r"\b(compare (these|those|some|a few|two|the two) (\w+ )?(frameworks?|options|tools|"
+            r"librar(y|ies)|approaches|agents|models|patterns)|pros and cons|trade-?offs? (of|between)|"
+            r"which (\w+ ){0,2}(frameworks?|librar(y|ies)|tools?|approach(es)?|patterns?) "
+            r"(should|to|would|could|fits?|is best)|what (frameworks?|tools?|libraries) could help)\b",
             _STRONG,
         ),
     ),
@@ -329,14 +350,16 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     "awino-self-update": (
         (
             r"\b(update yourself|update awino|upgrade (yourself|awino)|refresh (your|the) knowledge|"
-            r"self[- ]update|are you up to date|latest version of awino|update the knowledge)\b",
+            r"self[- ]update|are you up to date|latest version of awino|update the knowledge|"
+            r"(upgrade|update) (the|this|our) plugin|newest version|check (for )?updates?|"
+            r"is there an update|any updates)\b",
             _STRONG,
         ),
     ),
     "awino-visualize": (
         (
             r"\b(diagram|chart|graph|plot|visuali[sz]\w*|dashboard|schematic|flowchart|"
-            r"slide deck|slides|deck|infographic|mermaid)\b",
+            r"slide deck|slides|deck|infographic|mermaid|draw (me )?(a|an|the) |sketch (me )?(a|the) flow)\b",
             _STRONG,
         ),
     ),
@@ -367,7 +390,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(reproducib\w*|run ids?|snapshots?|provenance|audit trail|"
             r"experiment tracking|rerun\w* (it|the|this)|re-?run (this|the|an?) (experiment|analysis)|"
-            r"reproduced? from scratch|data pipeline)\b",
+            r"reproduced? from scratch|data pipeline|re-?run (\w+ ){0,3}(experiment|analysis|pipeline)|"
+            r"same seeds)\b",
             _STRONG,
         ),
     ),
@@ -382,7 +406,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(in parallel|parallel (agents|workers|workstreams)|split (this|it|the work) "
             r"(across|between|into|among)|fan (it )?out|several agents|multiple agents|"
-            r"independent (workstreams|parts|pieces))\b",
+            r"independent (workstreams|parts|pieces)|"
+            r"across (two|three|four|\d+|several|multiple|separate) (sub-?)?agents)\b",
             _STRONG + 6,
         ),
     ),
@@ -406,7 +431,9 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"define the problem|how (will|do|would) we know (it'?s|its|we'?re|it is) done|"
             r"what needs to (get )?(be )?done|(break|split) (\w+ ){0,2}by priority|"
             r"prioriti[sz]e (the |these |our )?(steps|work|tasks)|planning session|"
-            r"thinking (and|&) plann\w*|(steps|plan) (into|in) seeds)\b",
+            r"thinking (and|&) plann\w*|(steps|plan) (into|in) seeds|"
+            r"(make|create|write|draft|come up with) (me )?(a|the) (\w+ )?plan\b|"
+            r"plan and (then )?execute|stress[- ]?test (it|the plan|this plan|my plan))\b",
             _STRONG + 6,
         ),
     ),

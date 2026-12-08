@@ -1,4 +1,4 @@
-"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, watch, watch-add, watch-remove, watch-list, config-review, review-doc, delegate, registry-json, status, pit
+"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, watch, watch-add, watch-remove, watch-list, config-review, review-doc, delegate, registry-json, status, pit, reflect
 
 Keeping A.W.I.N.O.'s own installation healthy, current, and tidy, plus the
 hook adapter and the judgement-free repair paths.
@@ -682,9 +682,9 @@ def _run_hook(event: str) -> None:
                 "PROJECT_SETUP_REQUIRED",
                 "This project has no human-confirmed .awino/project.yaml.",
                 "Small direct requests (a fix, a question, a brainstorm) go ahead now; do not",
-                "make the human answer setup questions first. Before planned or multi-step",
-                "work, run 'awino onboard', ask the human its next question, and persist each",
-                "answer with the exact 'awino onboard --set key=value' command.",
+                "make the human answer setup questions first. On the first planning turn the",
+                "prompt hook prints QUESTION DUE (mission): ask exactly that one question and",
+                "persist the answer with the exact 'awino onboard --set key=value' command.",
                 "Do not invent or silently confirm project goals.",
             ]
             if questions:
@@ -709,6 +709,7 @@ def _run_hook(event: str) -> None:
             + header_mod.render(workspace.state_root, workspace.project.root)
         )
         _hook_freshness()
+        _hook_self_checks(workspace)
         block = _resume_block(workspace, session_id)
         if block:
             _echo("RESUME\n" + block)
@@ -735,6 +736,37 @@ def _run_hook(event: str) -> None:
             catalog=_skill_catalog() if prompt_text else None,
         )
         parts.extend(header_mod.guidance(facts))
+        from awino import stop_guard
+
+        routed = [facts.skill] if facts.skill else list(facts.alternatives)
+        if session_id == "unknown":
+            known = session_state.load(workspace.state_root)
+            session_id = known.session_id if known else "unknown"
+        # Mission, plan and tasks in front of every reply, and the one
+        # question this turn must end with (checked by the Stop hook).
+        from awino import focus as focus_mod
+
+        quiz = None
+        try:
+            current = focus_mod.gather(workspace.state_root, workspace.project.root)
+            parts.extend(focus_mod.block(current))
+            if prompt_text:
+                fstate = focus_mod.load_state(workspace.state_root, session_id)
+                quiz = focus_mod.due(prompt_text, facts.mode, current, fstate)
+                focus_mod.save_state(workspace.state_root, focus_mod.note_prompt(fstate, quiz))
+                if quiz is not None:
+                    parts.append(f"QUESTION DUE ({quiz.trigger}): {quiz.instruction}")
+                if focus_mod.is_correction(prompt_text):
+                    session_log.append(workspace.state_root, session_id, "correction", prompt_text)
+        except Exception:
+            quiz = None
+        stop_guard.record(
+            workspace.state_root,
+            session_id,
+            routed,
+            facts.mode,
+            quiz=quiz.as_dict() if quiz else None,
+        )
         if intent and intent.source == "confirmed":
             parts.append(project_guard.project_context(intent))
         if prompt_text:
@@ -783,6 +815,32 @@ def _run_hook(event: str) -> None:
                 )
         _echo(project_guard.emit(project_guard.prompt_context("\n".join(parts))))
         return
+    if event == "stop":
+        # A routed skill must be loaded before the turn ends. Blocks at most
+        # once per turn (stop_hook_active) and fails open on any surprise.
+        from awino import focus as focus_mod
+        from awino import stop_guard
+
+        routed = stop_guard.load(workspace.state_root)
+        blocks: list[dict] | None = None
+        try:
+            transcript = payload.get("transcript_path")
+            blocks = stop_guard.turn_blocks(Path(transcript)) if transcript else None
+        except Exception:
+            blocks = None
+        if blocks is None:
+            return
+        # Sensor: a question the agent put to the human is recorded and
+        # restarts the quiz cadence, whether or not anything is blocked.
+        asked = stop_guard.question_asked(blocks)
+        if asked:
+            session_log.append(workspace.state_root, session_id, "agent_question", asked)
+            fstate = focus_mod.load_state(workspace.state_root, session_id)
+            focus_mod.save_state(workspace.state_root, focus_mod.note_question(fstate))
+        verdict = stop_guard.decide(payload, routed, blocks)
+        if verdict:
+            _echo(json.dumps(verdict))
+        return
     if event == "pre-tool":
         if intent and intent.source == "confirmed":
             decision = project_guard.pre_tool_decision(intent, payload, project)
@@ -791,6 +849,68 @@ def _run_hook(event: str) -> None:
         return
     _echo(f"unknown hook event {event!r}")
     raise typer.Exit(2)
+
+
+@app.command("reflect")
+def reflect_command(
+    prompts: Path = typer.Option(
+        None, "--prompts", help="Replay this file (one request per line) instead of session logs."
+    ),
+    write: bool = typer.Option(True, "--write/--no-write", help="Save under .awino/reflections."),
+) -> None:
+    """Replay logged requests through the router and propose what to improve.
+
+    Read-only except the report. Counts how often a mode fired, lists long
+    requests that got no mode (silent misses) and ties, and turns the counts
+    into a short improvement list. Exits 1 when any silent miss remains, so a
+    scheduled run can flag it.
+    """
+    from awino import reflect
+
+    workspace = _workspace()
+    if prompts is not None:
+        lines = prompts.read_text(encoding="utf-8").splitlines()
+        turns = [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+        corrections: list[str] = []
+    else:
+        turns, corrections = reflect.logged_turns(workspace.state_root)
+    rows = reflect.replay(turns, _skill_catalog(), workspace.project.root)
+    text = reflect.render(rows, corrections)
+    _echo(text.rstrip())
+    if write and prompts is None:
+        _echo(f"WROTE  {reflect.write(workspace.state_root, text)}")
+    if any(r.silent_miss for r in rows):
+        raise typer.Exit(1)
+
+
+def _hook_self_checks(workspace) -> None:
+    """Session-start nudges that must not depend on the model running a command.
+
+    Update: announce-only, honours ``awino update --auto`` (off by default) and
+    its once-a-day limit, time-boxed. Reflection: local files only. Neither may
+    break session start, so every failure is swallowed.
+    """
+    import contextlib
+
+    from awino import focus as focus_mod
+    from awino import reflect
+
+    # FOCUS at session start too: the mission is the first thing the agent sees.
+    with contextlib.suppress(Exception):
+        current = focus_mod.gather(workspace.state_root, workspace.project.root)
+        _echo("\n".join(focus_mod.block(current)))
+    try:
+        line = updater.auto_check(workspace.home.root)
+        if line:
+            _echo(line)
+    except Exception:
+        pass
+    try:
+        nudge = reflect.due(workspace.state_root)
+        if nudge:
+            _echo(nudge)
+    except Exception:
+        pass
 
 
 def _hook_freshness() -> None:

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import shutil
 import subprocess
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -223,6 +226,11 @@ def check_remote(source: Path, timeout: float = FETCH_TIMEOUT_SECONDS) -> tuple[
     """
     inside = _git(source, "rev-parse", "--is-inside-work-tree")
     if inside.returncode != 0 or inside.stdout.strip() != "true":
+        # A Claude Code plugin install is a plain copy, not a clone. Until
+        # 0.9.7 that meant the daily check silently never ran for the most
+        # common install; compare released versions instead.
+        if _plugin_manifest(source) is not None:
+            return check_plugin_version(source, timeout=timeout)
         return None, "not a Git checkout"
     upstream = _git(source, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
     if upstream.returncode != 0:
@@ -238,6 +246,55 @@ def check_remote(source: Path, timeout: float = FETCH_TIMEOUT_SECONDS) -> tuple[
         return None, "upstream comparison failed"
     behind = int(counts.stdout.strip() or 0)
     return behind, f"{upstream.stdout.strip()}: behind={behind}"
+
+
+PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
+RELEASE_BRANCH = "main"
+
+
+def _plugin_manifest(source: Path) -> dict | None:
+    try:
+        data = json.loads((source / PLUGIN_MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
+def _http_get(url: str, timeout: float) -> str:
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        return response.read().decode("utf-8")
+
+
+def check_plugin_version(
+    source: Path, timeout: float = FETCH_TIMEOUT_SECONDS, fetch=None
+) -> tuple[int | None, str]:
+    """Compare the installed plugin version with the release branch's manifest.
+
+    Returns (1, detail) when a newer version is published, (0, detail) when
+    current, (None, detail) when the check could not run. Announce-only: the
+    plugin is still installed through ``claude plugin update``.
+    """
+    local = _plugin_manifest(source)
+    if local is None:
+        return None, "no plugin manifest"
+    repo = str(local.get("repository") or "")
+    match = re.match(r"https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", repo)
+    if not match:
+        return None, "plugin manifest names no GitHub repository"
+    owner, name = match.groups()
+    url = f"https://raw.githubusercontent.com/{owner}/{name}/{RELEASE_BRANCH}/{PLUGIN_MANIFEST.as_posix()}"
+    try:
+        remote = json.loads((fetch or _http_get)(url, timeout))
+    except Exception:
+        return None, "could not reach the plugin release manifest"
+    have, latest = str(local.get("version") or "0"), str(remote.get("version") or "0")
+    if _version_key(latest) > _version_key(have):
+        return 1, f"plugin {have} -> {latest}"
+    return 0, f"plugin {have}: up to date"
 
 
 def _auto_path() -> Path:
@@ -286,16 +343,19 @@ def auto_check(source: Path, now: datetime | None = None) -> str | None:
         last_at = None
     if last_at is not None and (now - last_at).total_seconds() < AUTO_EVERY_HOURS * 3600:
         pending = int(data.get("behind") or 0)
-        return _update_line(pending) if pending else None
-    behind, _detail = check_remote(source)
+        return _update_line(pending, str(data.get("detail") or "")) if pending else None
+    behind, detail = check_remote(source)
     data["last_check"] = now.isoformat(timespec="seconds")
     if behind is not None:
         data["behind"] = behind
+        data["detail"] = detail
     _save_auto(data)
-    return _update_line(behind) if behind else None
+    return _update_line(behind, detail) if behind else None
 
 
-def _update_line(behind: int) -> str:
+def _update_line(behind: int, detail: str = "") -> str:
+    if detail.startswith("plugin "):
+        return f"UPDATE AVAILABLE  {detail}; run: awino update"
     return f"UPDATE AVAILABLE  {behind} new commit(s) upstream; run: awino update"
 
 
