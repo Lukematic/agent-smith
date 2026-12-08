@@ -24,6 +24,10 @@ class SessionState:
     session_id: str
     started_at: str
     run_id: str | None = None
+    # What the bound run serves, so Part B of the same Seed or plan is
+    # recognised as the same task rather than a materially new one.
+    issue_id: str | None = None
+    plan_path: str | None = None
 
 
 def _session_dir(state_root: Path) -> Path:
@@ -75,7 +79,8 @@ def load(state_root: Path, session_id: str | None = None) -> SessionState | None
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
-    return SessionState(**data)
+    known = {k: v for k, v in data.items() if k in SessionState.__dataclass_fields__}
+    return SessionState(**known)
 
 
 def _write(state_root: Path, state: SessionState) -> None:
@@ -84,16 +89,68 @@ def _write(state_root: Path, state: SessionState) -> None:
     path.write_text(json.dumps(asdict(state), indent=2), encoding="utf-8")
 
 
+def refusal(
+    state_root: Path,
+    run_id: str | None,
+    *,
+    enforce_one_task: bool,
+    issue_id: str | None = None,
+    plan_path: str | None = None,
+    continue_reason: str | None = None,
+    session_id: str | None = None,
+) -> str | None:
+    """Why opening ``run_id`` in this session is refused, or None.
+
+    The rule is one *materially new* task per session, not one gated run:
+    a run that serves the same issue or the same plan as the session's bound
+    run continues that task, and so does a run opened with an explicit,
+    recorded continuation reason. Call this BEFORE creating the run, so a
+    refusal has no side effects."""
+    if not enforce_one_task:
+        return None
+    state = load(state_root, session_id)
+    if state is None or not state.run_id or state.run_id == run_id:
+        return None
+    if issue_id and state.issue_id == issue_id:
+        return None
+    if plan_path and state.plan_path == plan_path:
+        return None
+    if continue_reason and continue_reason.strip():
+        return None
+    return (
+        f"session {state.session_id} already served run {state.run_id}"
+        f"{f' (issue {state.issue_id})' if state.issue_id else ''}, and this looks like a "
+        "materially new task; start a new Claude Code session for it, or, if it continues "
+        "the same work, reopen with the same --issue or --plan, or with "
+        '--continue-session "<why this is the same task>"'
+    )
+
+
 def bind_run(
-    state_root: Path, run_id: str, *, enforce_one_task: bool, session_id: str | None = None
+    state_root: Path,
+    run_id: str,
+    *,
+    enforce_one_task: bool,
+    issue_id: str | None = None,
+    plan_path: str | None = None,
+    continue_reason: str | None = None,
+    session_id: str | None = None,
 ) -> None:
+    why = refusal(
+        state_root,
+        run_id,
+        enforce_one_task=enforce_one_task,
+        issue_id=issue_id,
+        plan_path=plan_path,
+        continue_reason=continue_reason,
+        session_id=session_id,
+    )
+    if why:
+        raise RuntimeError(why)
     state = load(state_root, session_id)
     if state is None:
         return
-    if enforce_one_task and state.run_id and state.run_id != run_id:
-        raise RuntimeError(
-            f"session {state.session_id} already served run {state.run_id}; "
-            "start a new Claude Code session for the new task"
-        )
     state.run_id = run_id
+    state.issue_id = issue_id or (state.issue_id if continue_reason else None)
+    state.plan_path = plan_path or (state.plan_path if continue_reason else None)
     _write(state_root, state)

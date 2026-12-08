@@ -26,7 +26,8 @@ def project_context(intent: ProjectIntent) -> str:
     workflow = intent.workflow
     if workflow.one_task_per_session:
         lines.append(
-            "Session boundary: one task only; start a new session for a materially new task."
+            "Session boundary: one task only; more runs for the same issue or plan continue it, "
+            "a materially new task needs a new session."
         )
     lines.append(f"Planning interview: {workflow.planning_interview}")
     if workflow.issue_required:

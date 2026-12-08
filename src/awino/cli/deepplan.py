@@ -374,6 +374,7 @@ def deepplan_go(
             issue=issue,
             by=by,
             loop="rpi",
+            continue_session="",
         )
     _plan_decision(PlanDecision.APPROVED, None, by, note)
     new_run = _resolve_run(None)

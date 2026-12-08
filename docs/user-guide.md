@@ -413,6 +413,22 @@ awino work-close
 Use commands appropriate to your project; `uv run pytest` and Ruff are examples,
 not universal requirements.
 
+### One task per session (0.9.8)
+
+In a project whose intent is confirmed, `workflow.one_task_per_session` (on by
+default) keeps each chat session on one task. A long chat that drifts across
+unrelated work carries stale context and bindings into the next task. The
+boundary is per **task**, not per gated run:
+
+- a second run with the same `--issue` (the same Seed) or the same `--plan`
+  continues the task and opens normally;
+- `--continue-session "<why>"` opens a run that continues the task under a new
+  issue or plan, and records the reason on the run;
+- anything else is refused with `NEW_SESSION_REQUIRED` **before** the run is
+  created, so a refusal never leaves an orphan run as the current one.
+
+`awino workflow --allow-multiple-tasks` turns the rule off for the project.
+
 ## Plans and hash-bound approval
 
 `code-change`, `refactor`, and `authoring` contracts require the `planned` gate.
@@ -663,6 +679,7 @@ Expect the controller to:
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |
 | Gate fails | Fix the cause and record it again. Stop and escalate after the third failure on that gate. |
 | Session lost context | Run `awino resume`; if no checkpoint exists, inspect `awino gate status`. |
+| `NEW_SESSION_REQUIRED` on `gate open` | The session already served a different task. If this run continues it, reopen with the same `--issue` or `--plan`, or add `--continue-session "<why>"` (recorded on the run). Otherwise start a new session, or turn the rule off with `awino workflow --allow-multiple-tasks`. |
 | Update refused | Preserve the printed backup. Clean or reconcile the source clone; do not bypass fast-forward-only safety. |
 | Need to undo restored project state | Use project version control; `awino rollback` only copies snapshot contents back. |
 

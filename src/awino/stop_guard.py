@@ -61,6 +61,10 @@ def load(state_root: Path) -> dict | None:
 def _is_human_turn(entry: dict) -> bool:
     if entry.get("type") != "user":
         return False
+    # Harness-written user entries (a loaded skill's text, hook feedback) carry
+    # isMeta; they sit inside the turn, they do not start one.
+    if entry.get("isMeta"):
+        return False
     content = (entry.get("message") or {}).get("content")
     if isinstance(content, str):
         return bool(content.strip())
@@ -106,6 +110,18 @@ def _names_skill(block: dict, skill: str) -> bool:
 
 def skill_loaded(blocks: list[dict], skills: list[str]) -> bool:
     return any(_names_skill(b, s) for b in blocks for s in skills)
+
+
+def canonical_skill_loaded(blocks: list[dict]) -> bool:
+    """Whether any canonical ``awino-*`` skill was loaded with the Skill tool."""
+    for block in blocks:
+        if block.get("type") != "tool_use" or block.get("name") != "Skill":
+            continue
+        data = block.get("input") or {}
+        named = str(data.get("skill") or data.get("name") or "")
+        if named.split(":")[-1].startswith("awino-"):
+            return True
+    return False
 
 
 def skill_loaded_this_turn(transcript: Path, skills: list[str]) -> bool:
@@ -167,7 +183,10 @@ def decide(payload: dict, routed: dict | None, blocks: list[dict] | None = None)
             blocks = turn_blocks(Path(transcript))
         except Exception:
             return None
-    if skills and not skill_loaded(blocks, skills):
+    # A tie (mode ask) is the router saying "not sure": the model may pick a
+    # better fit than the shortlist, so any canonical skill load satisfies it.
+    tie_resolved = routed.get("mode") == "ask" and canonical_skill_loaded(blocks)
+    if skills and not tie_resolved and not skill_loaded(blocks, skills):
         named = ", ".join(f"awino:{s}" if s.startswith("awino-") else s for s in skills)
         what = f"routed to {named}" if len(skills) == 1 else f"a tie between {named}"
         return {
