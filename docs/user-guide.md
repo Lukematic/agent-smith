@@ -616,7 +616,24 @@ Since 0.9.7 a mode is enforced, not just suggested:
 - `awino reflect` replays your logged requests through the router, reports how
   often a mode fired, and lists long requests that got none ("silent misses")
   plus suggested fixes. It writes `.awino/reflections/<date>.md` and exits 1
-  while a silent miss remains. Session start prints `REFLECT DUE` once 20
+  while a silent miss remains.
+- Every prompt carries a **FOCUS** block: the mission (and whether you
+  confirmed it), the open run's objective, the task in progress and the next
+  ones by priority (P0 first) from Seeds, and the tracker state. The agent is
+  told to say how each reply moves the current task, to flag off-mission
+  requests and offer to park them as tasks, and to close a task once it is
+  verified (`awino work-close <id>`).
+- **Questions on triggers.** At most one per turn, highest first: you corrected
+  it (it restates and asks you to confirm); a planning turn with no confirmed
+  mission (it asks the next onboarding question, once per session); a planning
+  turn with no tracker (it offers Seeds, once per session); any planning turn
+  (it says back the goal and asks what it missed); and every 5 turns without a
+  question (it checks the current task is still the priority). The `Stop` hook
+  sends a reply back once if the due question was not asked.
+- Corrections you type and questions the agent asks are recorded in the
+  session log by the hooks themselves, so `awino reflect` and resume see them.
+
+Session start prints `REFLECT DUE` once 20
   requests are logged and the last reflection is a week old, and it runs the
   daily update check itself, so neither depends on the agent remembering to.
 

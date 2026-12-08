@@ -682,9 +682,9 @@ def _run_hook(event: str) -> None:
                 "PROJECT_SETUP_REQUIRED",
                 "This project has no human-confirmed .awino/project.yaml.",
                 "Small direct requests (a fix, a question, a brainstorm) go ahead now; do not",
-                "make the human answer setup questions first. Before planned or multi-step",
-                "work, run 'awino onboard', ask the human its next question, and persist each",
-                "answer with the exact 'awino onboard --set key=value' command.",
+                "make the human answer setup questions first. On the first planning turn the",
+                "prompt hook prints QUESTION DUE (mission): ask exactly that one question and",
+                "persist the answer with the exact 'awino onboard --set key=value' command.",
                 "Do not invent or silently confirm project goals.",
             ]
             if questions:
@@ -742,7 +742,31 @@ def _run_hook(event: str) -> None:
         if session_id == "unknown":
             known = session_state.load(workspace.state_root)
             session_id = known.session_id if known else "unknown"
-        stop_guard.record(workspace.state_root, session_id, routed, facts.mode)
+        # Mission, plan and tasks in front of every reply, and the one
+        # question this turn must end with (checked by the Stop hook).
+        from awino import focus as focus_mod
+
+        quiz = None
+        try:
+            current = focus_mod.gather(workspace.state_root, workspace.project.root)
+            parts.extend(focus_mod.block(current))
+            if prompt_text:
+                fstate = focus_mod.load_state(workspace.state_root, session_id)
+                quiz = focus_mod.due(prompt_text, facts.mode, current, fstate)
+                focus_mod.save_state(workspace.state_root, focus_mod.note_prompt(fstate, quiz))
+                if quiz is not None:
+                    parts.append(f"QUESTION DUE ({quiz.trigger}): {quiz.instruction}")
+                if focus_mod.is_correction(prompt_text):
+                    session_log.append(workspace.state_root, session_id, "correction", prompt_text)
+        except Exception:
+            quiz = None
+        stop_guard.record(
+            workspace.state_root,
+            session_id,
+            routed,
+            facts.mode,
+            quiz=quiz.as_dict() if quiz else None,
+        )
         if intent and intent.source == "confirmed":
             parts.append(project_guard.project_context(intent))
         if prompt_text:
@@ -794,9 +818,26 @@ def _run_hook(event: str) -> None:
     if event == "stop":
         # A routed skill must be loaded before the turn ends. Blocks at most
         # once per turn (stop_hook_active) and fails open on any surprise.
+        from awino import focus as focus_mod
         from awino import stop_guard
 
-        verdict = stop_guard.decide(payload, stop_guard.load(workspace.state_root))
+        routed = stop_guard.load(workspace.state_root)
+        blocks: list[dict] | None = None
+        try:
+            transcript = payload.get("transcript_path")
+            blocks = stop_guard.turn_blocks(Path(transcript)) if transcript else None
+        except Exception:
+            blocks = None
+        if blocks is None:
+            return
+        # Sensor: a question the agent put to the human is recorded and
+        # restarts the quiz cadence, whether or not anything is blocked.
+        asked = stop_guard.question_asked(blocks)
+        if asked:
+            session_log.append(workspace.state_root, session_id, "agent_question", asked)
+            fstate = focus_mod.load_state(workspace.state_root, session_id)
+            focus_mod.save_state(workspace.state_root, focus_mod.note_question(fstate))
+        verdict = stop_guard.decide(payload, routed, blocks)
         if verdict:
             _echo(json.dumps(verdict))
         return
@@ -849,8 +890,15 @@ def _hook_self_checks(workspace) -> None:
     its once-a-day limit, time-boxed. Reflection: local files only. Neither may
     break session start, so every failure is swallowed.
     """
+    import contextlib
+
+    from awino import focus as focus_mod
     from awino import reflect
 
+    # FOCUS at session start too: the mission is the first thing the agent sees.
+    with contextlib.suppress(Exception):
+        current = focus_mod.gather(workspace.state_root, workspace.project.root)
+        _echo("\n".join(focus_mod.block(current)))
     try:
         line = updater.auto_check(workspace.home.root)
         if line:
