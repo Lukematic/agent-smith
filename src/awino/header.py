@@ -102,10 +102,15 @@ def facts(
                         mode, alts = "research", narrowed
                     elif not any(_phrase_backed(text, a, catalog) for a in alts):
                         mode, alts, question = "research", (), None
-                # A tie on shared words alone ("what can you do?") names no
-                # workflow: answer directly instead of asking which skill.
-                if mode == "ask" and not intent_scores(text):
+                # A short tie on shared words alone ("what can you do?") names
+                # no workflow: answer directly instead of asking which skill.
+                # A longer request that ties is real work the router could not
+                # settle - dropping it to "direct" is how modes silently never
+                # fired (0.9.6). Keep it as "ask" and let the model pick.
+                if mode == "ask" and not intent_scores(text) and _short(text):
                     mode, alts, question = "direct", (), None
+                if mode == "ask":
+                    alts = _shortlist(alts)
 
     k_count = 0
     with contextlib.suppress(Exception):
@@ -114,6 +119,25 @@ def facts(
         k_count = len(store.opened)
 
     return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag)
+
+
+# Requests at or under this many words that tie with no intent phrase are
+# small talk or a one-liner: answer directly. Longer ones are work.
+SHORT_REQUEST_WORDS = 8
+SHORTLIST = 3
+
+
+def _short(text: str) -> bool:
+    return len(text.split()) <= SHORT_REQUEST_WORDS
+
+
+def _shortlist(alts: tuple[str, ...]) -> tuple[str, ...]:
+    """Canonical awino-* skills first (stable order otherwise), at most three.
+
+    Globally installed skills from other authors share words with almost any
+    request; ahead of the canonical ones they turn a tie into noise."""
+    ranked = sorted(alts, key=lambda name: not name.startswith("awino-"))
+    return tuple(ranked[:SHORTLIST])
 
 
 def _phrase_backed(text: str, skill: str, catalog: SkillCatalog) -> bool:
@@ -149,7 +173,9 @@ def guidance(f: HeaderFacts) -> list[str]:
     out = [BEGIN + line(f)]
     if f.mode == "ask":
         out.append(
-            f"mode ask: ask which of: {', '.join(f.alternatives)} (or pick one and say why)."
+            f"mode ask: routing tied between {', '.join(f.alternatives)}. Pick the best fit, "
+            "name it in one line, then load it with the Skill tool and follow it. Ask the "
+            "human which one only if none of them fits."
         )
     elif f.alternatives:
         names = ", ".join(a.removeprefix("awino-") for a in f.alternatives)
@@ -158,7 +184,10 @@ def guidance(f: HeaderFacts) -> list[str]:
             " and say which."
         )
     elif f.skill:
-        out.append(f"mode {f.mode}: load skill awino:{f.skill} and follow it.")
+        out.append(
+            f"mode {f.mode}: load skill awino:{f.skill} with the Skill tool and follow it. "
+            "The Stop hook checks that it was loaded."
+        )
     else:
         out.append("mode direct: no skill routed; answer directly.")
     rules = stance.Stance.by_name(f.stance).rules.splitlines()

@@ -1,4 +1,4 @@
-"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, watch, watch-add, watch-remove, watch-list, config-review, review-doc, delegate, registry-json, status, pit
+"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, watch, watch-add, watch-remove, watch-list, config-review, review-doc, delegate, registry-json, status, pit, reflect
 
 Keeping A.W.I.N.O.'s own installation healthy, current, and tidy, plus the
 hook adapter and the judgement-free repair paths.
@@ -709,6 +709,7 @@ def _run_hook(event: str) -> None:
             + header_mod.render(workspace.state_root, workspace.project.root)
         )
         _hook_freshness()
+        _hook_self_checks(workspace)
         block = _resume_block(workspace, session_id)
         if block:
             _echo("RESUME\n" + block)
@@ -735,6 +736,13 @@ def _run_hook(event: str) -> None:
             catalog=_skill_catalog() if prompt_text else None,
         )
         parts.extend(header_mod.guidance(facts))
+        from awino import stop_guard
+
+        routed = [facts.skill] if facts.skill else list(facts.alternatives)
+        if session_id == "unknown":
+            known = session_state.load(workspace.state_root)
+            session_id = known.session_id if known else "unknown"
+        stop_guard.record(workspace.state_root, session_id, routed, facts.mode)
         if intent and intent.source == "confirmed":
             parts.append(project_guard.project_context(intent))
         if prompt_text:
@@ -783,6 +791,15 @@ def _run_hook(event: str) -> None:
                 )
         _echo(project_guard.emit(project_guard.prompt_context("\n".join(parts))))
         return
+    if event == "stop":
+        # A routed skill must be loaded before the turn ends. Blocks at most
+        # once per turn (stop_hook_active) and fails open on any surprise.
+        from awino import stop_guard
+
+        verdict = stop_guard.decide(payload, stop_guard.load(workspace.state_root))
+        if verdict:
+            _echo(json.dumps(verdict))
+        return
     if event == "pre-tool":
         if intent and intent.source == "confirmed":
             decision = project_guard.pre_tool_decision(intent, payload, project)
@@ -791,6 +808,61 @@ def _run_hook(event: str) -> None:
         return
     _echo(f"unknown hook event {event!r}")
     raise typer.Exit(2)
+
+
+@app.command("reflect")
+def reflect_command(
+    prompts: Path = typer.Option(
+        None, "--prompts", help="Replay this file (one request per line) instead of session logs."
+    ),
+    write: bool = typer.Option(True, "--write/--no-write", help="Save under .awino/reflections."),
+) -> None:
+    """Replay logged requests through the router and propose what to improve.
+
+    Read-only except the report. Counts how often a mode fired, lists long
+    requests that got no mode (silent misses) and ties, and turns the counts
+    into a short improvement list. Exits 1 when any silent miss remains, so a
+    scheduled run can flag it.
+    """
+    from awino import reflect
+
+    workspace = _workspace()
+    if prompts is not None:
+        lines = prompts.read_text(encoding="utf-8").splitlines()
+        turns = [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
+        corrections: list[str] = []
+    else:
+        turns, corrections = reflect.logged_turns(workspace.state_root)
+    rows = reflect.replay(turns, _skill_catalog(), workspace.project.root)
+    text = reflect.render(rows, corrections)
+    _echo(text.rstrip())
+    if write and prompts is None:
+        _echo(f"WROTE  {reflect.write(workspace.state_root, text)}")
+    if any(r.silent_miss for r in rows):
+        raise typer.Exit(1)
+
+
+def _hook_self_checks(workspace) -> None:
+    """Session-start nudges that must not depend on the model running a command.
+
+    Update: announce-only, honours ``awino update --auto`` (off by default) and
+    its once-a-day limit, time-boxed. Reflection: local files only. Neither may
+    break session start, so every failure is swallowed.
+    """
+    from awino import reflect
+
+    try:
+        line = updater.auto_check(workspace.home.root)
+        if line:
+            _echo(line)
+    except Exception:
+        pass
+    try:
+        nudge = reflect.due(workspace.state_root)
+        if nudge:
+            _echo(nudge)
+    except Exception:
+        pass
 
 
 def _hook_freshness() -> None:

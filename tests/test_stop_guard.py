@@ -1,0 +1,129 @@
+"""The Stop hook enforces that a routed skill was loaded - once, and fail-open."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from awino import stop_guard
+
+SMITH_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _transcript(tmp_path: Path, *assistant_blocks: dict) -> Path:
+    lines = [
+        {"type": "user", "message": {"role": "user", "content": "earlier turn"}},
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {"type": "tool_use", "name": "Skill", "input": {"skill": "awino:awino-debug"}}
+                ]
+            },
+        },
+        {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "now"}]}},
+        {
+            "type": "user",
+            "message": {"content": [{"type": "tool_result", "tool_use_id": "x", "content": "ok"}]},
+        },
+    ]
+    for block in assistant_blocks:
+        lines.append({"type": "assistant", "message": {"content": [block]}})
+    path = tmp_path / "t.jsonl"
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _routed(*skills: str, session: str = "s1") -> dict:
+    return {"session_id": session, "skills": list(skills), "mode": "debug"}
+
+
+def _payload(transcript: Path, **extra: object) -> dict:
+    return {"session_id": "s1", "transcript_path": str(transcript), **extra}
+
+
+def test_blocks_when_routed_skill_never_loaded(tmp_path: Path) -> None:
+    # The Skill call for awino-debug happened in an *earlier* turn: it does not count.
+    t = _transcript(tmp_path, {"type": "text", "text": "answered directly"})
+    verdict = stop_guard.decide(_payload(t), _routed("awino-debug"))
+    assert verdict is not None and verdict["decision"] == "block"
+    assert "awino:awino-debug" in verdict["reason"]
+
+
+def test_allows_when_skill_loaded_this_turn(tmp_path: Path) -> None:
+    t = _transcript(
+        tmp_path, {"type": "tool_use", "name": "Skill", "input": {"skill": "awino:awino-triage"}}
+    )
+    assert stop_guard.decide(_payload(t), _routed("awino-triage")) is None
+
+
+def test_a_tie_is_satisfied_by_any_shortlisted_skill(tmp_path: Path) -> None:
+    t = _transcript(
+        tmp_path, {"type": "tool_use", "name": "Skill", "input": {"skill": "awino-deepplan"}}
+    )
+    assert stop_guard.decide(_payload(t), _routed("awino-rpi", "awino-deepplan")) is None
+
+
+def test_a_gate_skill_receipt_counts(tmp_path: Path) -> None:
+    t = _transcript(
+        tmp_path,
+        {"type": "tool_use", "name": "Bash", "input": {"command": "awino gate skill awino-rpi"}},
+    )
+    assert stop_guard.decide(_payload(t), _routed("awino-rpi")) is None
+
+
+def test_never_blocks_twice(tmp_path: Path) -> None:
+    t = _transcript(tmp_path)
+    assert stop_guard.decide(_payload(t, stop_hook_active=True), _routed("awino-debug")) is None
+
+
+def test_fails_open_on_unreadable_transcript(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text("{not json\n", encoding="utf-8")
+    assert stop_guard.decide(_payload(bad), _routed("awino-debug")) is None
+    missing = tmp_path / "missing.jsonl"
+    assert stop_guard.decide(_payload(missing), _routed("awino-debug")) is None
+
+
+def test_ignores_other_sessions_and_unrouted_turns(tmp_path: Path) -> None:
+    t = _transcript(tmp_path)
+    assert stop_guard.decide(_payload(t), _routed("awino-debug", session="other")) is None
+    assert stop_guard.decide(_payload(t), _routed()) is None
+    assert stop_guard.decide(_payload(t), None) is None
+
+
+def _hook(event: str, payload: dict, cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "awino.cli", "hook", event],
+        input=json.dumps(payload),
+        cwd=cwd,
+        env={**dict(os.environ), "PYTHONPATH": str(SMITH_ROOT / "src")},
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+
+
+def test_end_to_end_prompt_then_stop(tmp_path: Path) -> None:
+    """Simulate one Claude Code turn: prompt hook routes, model skips the skill,
+    Stop hook blocks once, then allows the retry."""
+    project = tmp_path / "proj"
+    (project / ".git").mkdir(parents=True)
+    prompt = {"session_id": "s1", "prompt": "pytest is failing with a ValueError in the loader"}
+    routed = _hook("prompt", prompt, project)
+    assert routed.returncode == 0, routed.stderr
+    assert "awino-debug" in routed.stdout
+
+    t = _transcript(tmp_path, {"type": "text", "text": "Here's my guess at the bug."})
+    first = _hook("stop", _payload(t), project)
+    assert first.returncode == 0, first.stderr
+    assert json.loads(first.stdout)["decision"] == "block"
+
+    second = _hook("stop", _payload(t, stop_hook_active=True), project)
+    assert second.returncode == 0
+    assert second.stdout.strip() == ""
