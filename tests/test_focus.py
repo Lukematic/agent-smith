@@ -197,7 +197,9 @@ def test_stop_blocks_once_when_a_due_question_was_not_asked() -> None:
 
 def test_skill_check_still_comes_first() -> None:
     asked = [{"type": "text", "text": "Did I get it right?"}]
-    verdict = stop_guard.decide({"session_id": "s1"}, _routed(skills=["awino-deepplan"]), asked)
+    verdict = stop_guard.decide(
+        {"session_id": "s1"}, _routed(skills=["awino-deepplan"]), asked, strict=True
+    )
     assert verdict and "no routed skill was loaded" in verdict["reason"]
 
 

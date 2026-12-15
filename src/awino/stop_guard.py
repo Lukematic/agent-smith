@@ -164,8 +164,18 @@ def question_asked(blocks: list[dict]) -> str | None:
     return sentence.strip() or "?"
 
 
-def decide(payload: dict, routed: dict | None, blocks: list[dict] | None = None) -> dict | None:
-    """The Stop-hook JSON to emit, or None to let the turn end."""
+def decide(
+    payload: dict,
+    routed: dict | None,
+    blocks: list[dict] | None = None,
+    *,
+    strict: bool = False,
+) -> dict | None:
+    """The Stop-hook JSON to emit, or None to let the turn end.
+
+    The routed-skill check blocks only when ``strict``. Since 0.9.9 the hook
+    runs it advisory (see ``skill_missed``): measured on real requests, a
+    blocking check enforced wrong routes far more often than right ones."""
     if payload.get("stop_hook_active") or not routed:
         return None
     session = str(payload.get("session_id") or "")
@@ -186,7 +196,7 @@ def decide(payload: dict, routed: dict | None, blocks: list[dict] | None = None)
     # A tie (mode ask) is the router saying "not sure": the model may pick a
     # better fit than the shortlist, so any canonical skill load satisfies it.
     tie_resolved = routed.get("mode") == "ask" and canonical_skill_loaded(blocks)
-    if skills and not tie_resolved and not skill_loaded(blocks, skills):
+    if strict and skills and not tie_resolved and not skill_loaded(blocks, skills):
         named = ", ".join(f"awino:{s}" if s.startswith("awino-") else s for s in skills)
         what = f"routed to {named}" if len(skills) == 1 else f"a tie between {named}"
         return {
@@ -207,3 +217,15 @@ def decide(payload: dict, routed: dict | None, blocks: list[dict] | None = None)
             ),
         }
     return None
+
+
+def skill_missed(routed: dict | None, blocks: list[dict]) -> str | None:
+    """The routed skill(s) this turn did not load, for the session log, or None."""
+    if not routed:
+        return None
+    skills = [str(s) for s in routed.get("skills") or [] if s]
+    if not skills or skill_loaded(blocks, skills):
+        return None
+    if routed.get("mode") == "ask" and canonical_skill_loaded(blocks):
+        return None
+    return ", ".join(skills)

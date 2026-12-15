@@ -21,3 +21,6 @@ state/session/
 # than committed.
 test-results*.xml
 
+
+# Per-task knowledge budget accounting (runtime state, 0.9.9)
+knowledge/accounting/

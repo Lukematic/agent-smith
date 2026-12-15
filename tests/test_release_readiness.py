@@ -120,7 +120,7 @@ def test_copilot_status_reports_no_skills_mechanism(tmp_path: Path) -> None:
 
 def test_fetch_404_is_a_clean_cli_error(monkeypatch) -> None:
     class MissingStore:
-        def __init__(self, paths):
+        def __init__(self, paths, **kwargs):  # accounting_key, like KnowledgeStore
             pass
 
         def fetch(self, path, source, force=False):

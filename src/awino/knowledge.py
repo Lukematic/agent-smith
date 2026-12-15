@@ -123,6 +123,29 @@ class Manifest:
         return min(e.age_days for e in self._entries.values())
 
 
+def accounting_key_for(state_root: Path) -> str:
+    """The budget key for the current task: the active run, else the active
+    session, else ``default``. ``awino fetch`` charges it and the status
+    header reads it, so ``knowledge: n/3`` counts what this task opened and a
+    new run starts at zero."""
+    from awino import session_state
+    from awino.enforce import Ledger
+
+    try:
+        current = Ledger(state_root).inspect_current()
+        if current.status == "active" and current.run:
+            return f"run-{current.run.run_id}"
+    except Exception:
+        pass
+    try:
+        session = session_state.load(state_root)
+        if session is not None:
+            return f"session-{session.session_id}"
+    except Exception:
+        pass
+    return "default"
+
+
 class KnowledgeStore:
     """Fetches and caches knowledge files, enforcing the per-task budget.
 
