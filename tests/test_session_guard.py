@@ -99,10 +99,10 @@ def test_stop_hook_accepts_a_better_fit_canonical_skill_on_a_tie() -> None:
         "quiz": None,
     }
     triage = [{"type": "tool_use", "name": "Skill", "input": {"skill": "awino:awino-triage"}}]
-    assert stop_guard.decide({"session_id": "s1"}, routed, triage) is None
+    assert stop_guard.decide({"session_id": "s1"}, routed, triage, strict=True) is None
     # A high-confidence route still needs its own skill.
     routed_high = {**routed, "skills": ["awino-debug"], "mode": "debug"}
-    assert stop_guard.decide({"session_id": "s1"}, routed_high, triage) is not None
+    assert stop_guard.decide({"session_id": "s1"}, routed_high, triage, strict=True) is not None
 
 
 def test_routed_file_is_plain_json(tmp_path: Path) -> None:

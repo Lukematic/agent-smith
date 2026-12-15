@@ -28,7 +28,13 @@ def fetch(
     force: bool = typer.Option(False, "--force", help="Refetch even if the cache is fresh"),
 ) -> None:
     """Fetch one knowledge file into the cache with provenance."""
-    store = cli.KnowledgeStore(_paths())
+    from awino.knowledge import accounting_key_for
+
+    try:
+        key = accounting_key_for(cli._workspace().state_root)
+    except Exception:
+        key = "default"
+    store = cli.KnowledgeStore(_paths(), accounting_key=key)
     try:
         target, status = store.fetch(path, source, force=force)
     except BudgetExceeded as exc:

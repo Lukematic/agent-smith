@@ -44,15 +44,19 @@ def _project(tmp_path: Path) -> Path:
 
 
 class TestHookInjectsRouting:
-    def test_a_high_confidence_prompt_injects_matched(self, tmp_path: Path) -> None:
+    def test_a_high_confidence_prompt_injects_the_skill_once(self, tmp_path: Path) -> None:
+        # 0.9.9: the header guidance is the one routing signal; the lexical
+        # "MATCHED ... run awino dispatch" line that used to follow it is gone.
         result = _hook("pytest is failing with a ValueError in the loader", _project(tmp_path))
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "MATCHED awino-debug" in result.stdout
+        assert "load skill awino:awino-debug" in result.stdout
+        assert "MATCHED" not in result.stdout
 
-    def test_an_unroutable_prompt_injects_the_question(self, tmp_path: Path) -> None:
+    def test_an_unroutable_prompt_is_answered_directly(self, tmp_path: Path) -> None:
         result = _hook("xyzzy plugh wibble", _project(tmp_path))
         assert result.returncode == 0
-        assert "ROUTING none" in result.stdout
+        assert "mode: direct" in result.stdout
+        assert "ROUTING" not in result.stdout
 
     def test_a_stance_trigger_injects_the_switch(self, tmp_path: Path) -> None:
         result = _hook("I think we should rewrite the module in rust", _project(tmp_path))

@@ -12,13 +12,38 @@ with ``| skill: <name>`` appended when a skill is routed.
 from __future__ import annotations
 
 import contextlib
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from awino import dispatch, stance
+from awino import stance
 from awino.skill_catalog import SkillCatalog, intent_scores, mode_for_skill
 
 BEGIN = "Begin your reply with this exact line: "
+
+# Text the harness or the host wrote, which a human may paste back: status
+# headers, skill names, pasted blocks and IDE context. Routing on it is how a
+# quoted "awino-debug" sent a question about routing to the debug skill.
+_QUOTED = re.compile(
+    r"\[A\.W\.I\.N\.O\.[^\]\n]*\]"
+    r"|\bawino:awino-[a-z][a-z-]*|\bawino-[a-z][a-z-]*"
+    r"|<pasted_content\b[^>]*>.*?(?:</pasted_content[^>]*>|\Z)"
+    r"|<ide_[a-z_]+>.*?(?:</ide_[a-z_]+>|\Z)",
+    re.S | re.I,
+)
+# Prompts the host submits on the agent's behalf, never typed by the human.
+_HOST_EVENTS = ("<task-notification",)
+
+
+def strip_quoted(text: str) -> str:
+    """``text`` without quoted harness output, pasted blocks or IDE context."""
+    return _QUOTED.sub(" ", text or "")
+
+
+def is_host_event(text: str) -> bool:
+    """Whether a submitted prompt is a host event (a background task
+    finishing), not something the human typed."""
+    return (text or "").lstrip().startswith(_HOST_EVENTS)
 
 
 @dataclass(frozen=True)
@@ -44,7 +69,7 @@ def facts(
 ) -> HeaderFacts:
     from awino.controller import PlanController
     from awino.enforce import Ledger
-    from awino.knowledge import KnowledgeStore
+    from awino.knowledge import KnowledgeStore, accounting_key_for
     from awino.paths import AwinoPaths
 
     run_id, loop = "none", "direct"
@@ -75,48 +100,17 @@ def facts(
             current, detected_flag = detected.name, True
         if catalog is not None:
             research_words = detected is not None and detected.name == "research-intake"
-            decision = dispatch.decide(text, catalog)
-            if decision.confidence == "high" and decision.skill is not None:
-                skill = decision.skill.name
-                mode = mode_for_skill(skill)
-                # A route won only by a word in the skill's name ("agents" ->
-                # author-agent) is weaker than research language in the
-                # request: report research and claim no skill. An intent
-                # phrase or concrete failure vocabulary still wins.
-                if (
-                    research_words
-                    and mode != "research"
-                    and not _phrase_backed(text, skill, catalog)
-                ):
-                    mode, skill = "research", plan_skill
-            elif decision.confidence == "ambiguous":
-                alts = tuple(s.name for s in decision.alternatives)
-                question = decision.question
-                mode = "ask"
-                # Research language in the words is a second, independent signal:
-                # it settles the mode when the tied skills include research ones,
-                # or when no tied skill has an intent phrase behind it.
-                if research_words:
-                    narrowed = tuple(a for a in alts if mode_for_skill(a) == "research")
-                    if narrowed:
-                        mode, alts = "research", narrowed
-                    elif not any(_phrase_backed(text, a, catalog) for a in alts):
-                        mode, alts, question = "research", (), None
-                # A short tie on shared words alone ("what can you do?") names
-                # no workflow: answer directly instead of asking which skill.
-                # A longer request that ties is real work the router could not
-                # settle - dropping it to "direct" is how modes silently never
-                # fired (0.9.6). Keep it as "ask" and let the model pick.
-                if mode == "ask" and not intent_scores(text) and _short(text):
-                    mode, alts, question = "direct", (), None
-                if mode == "ask":
-                    alts = _shortlist(alts)
+            mode, skill, alts, question = _route(
+                strip_quoted(text), catalog, research_words, plan_skill
+            )
 
     k_count = 0
     with contextlib.suppress(Exception):
         paths = AwinoPaths.discover(state_root.parent)
-        store = KnowledgeStore(paths, accounting_key=f"plan-{ctl.plan_id}" if ctl else "default")
-        k_count = len(store.opened)
+        # The same key `awino fetch` charges, so the count is what was opened
+        # for this task (0.9.8 read a key nothing wrote, through len(int)).
+        store = KnowledgeStore(paths, accounting_key=accounting_key_for(state_root))
+        k_count = store.opened
 
     return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag)
 
@@ -138,6 +132,34 @@ def _shortlist(alts: tuple[str, ...]) -> tuple[str, ...]:
     request; ahead of the canonical ones they turn a tie into noise."""
     ranked = sorted(alts, key=lambda name: not name.startswith("awino-"))
     return tuple(ranked[:SHORTLIST])
+
+
+def _route(
+    text: str, catalog: SkillCatalog, research_words: bool, plan_skill: str | None
+) -> tuple[str, str | None, tuple[str, ...], str | None]:
+    """(mode, skill, alternatives, question) for a request.
+
+    A skill is routed only when intent backs it: one of its intent phrases,
+    or the concrete-failure override (a traceback, an error name). Word
+    overlap with skill descriptions alone routes nothing - measured on real
+    requests in 0.9.9, it forced a wrong skill in 34 of 44."""
+    scores = dict(intent_scores(text))
+    if not scores:
+        rec = catalog.recommend(text)
+        if rec is not None and rec.score == 100:
+            scores = {rec.skill.name: 100}
+    if not scores:
+        return ("research" if research_words else "direct"), plan_skill, (), None
+    top = max(scores.values())
+    best = tuple(name for name, score in scores.items() if score == top)
+    if len(best) == 1:
+        return mode_for_skill(best[0]), best[0], (), None
+    alts = _shortlist(best)
+    if research_words:
+        narrowed = tuple(a for a in alts if mode_for_skill(a) == "research")
+        if narrowed:
+            return "research", plan_skill, narrowed, None
+    return "ask", plan_skill, alts, f"This could be {', '.join(alts)}. Which fits?"
 
 
 def _phrase_backed(text: str, skill: str, catalog: SkillCatalog) -> bool:
@@ -185,8 +207,8 @@ def guidance(f: HeaderFacts) -> list[str]:
         )
     elif f.skill:
         out.append(
-            f"mode {f.mode}: load skill awino:{f.skill} with the Skill tool and follow it. "
-            "The Stop hook checks that it was loaded."
+            f"mode {f.mode}: load skill awino:{f.skill} with the Skill tool and follow it, "
+            "or say in one line why it does not apply (a skipped skill is logged)."
         )
     else:
         out.append("mode direct: no skill routed; answer directly.")

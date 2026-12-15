@@ -609,7 +609,8 @@ that output.
 - `stance` is how the agent is engaging: `advisor` by default, `research-intake`
   when you ask it to research, `steel-man` when you ask for its opinion.
 - `loop` and `run` name the active gated run, if any; `knowledge` counts the
-  chapters opened this session.
+  book chapters `awino fetch` opened for the current task (the active run, else
+  the session), out of the three-file budget. Before 0.9.9 it always read 0.
 
 To see what a message will route to, without a model, run
 `awino header --prompt "research how other agents handle approvals"`.
@@ -630,9 +631,9 @@ Since 0.9.7 a mode is enforced, not just suggested:
   to load it or say in one line why it does not apply. It never blocks twice
   in one turn, and any error lets the turn end.
 - `awino reflect` replays your logged requests through the router, reports how
-  often a mode fired, and lists long requests that got none ("silent misses")
-  plus suggested fixes. It writes `.awino/reflections/<date>.md` and exits 1
-  while a silent miss remains.
+  often a mode fired, lists long requests that got none and ties, and suggests
+  fixes. It writes `.awino/reflections/<date>.md`. (0.9.9 changed both the
+  Stop hook check above and this report; see the next section.)
 - Every prompt carries a **FOCUS** block: the mission (and whether you
   confirmed it), the open run's objective, the task in progress and the next
   ones by priority (P0 first) from Seeds, and the tracker state. The agent is
@@ -648,6 +649,29 @@ Since 0.9.7 a mode is enforced, not just suggested:
   sends a reply back once if the due question was not asked.
 - Corrections you type and questions the agent asks are recorded in the
   session log by the hooks themselves, so `awino reflect` and resume see them.
+
+Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
+
+- **Routing needs intent.** A skill is routed only when one of its intent
+  phrases matches, or the request shows a concrete failure (a traceback, an
+  error name). Word overlap with skill descriptions alone answers directly.
+  On a labelled eval of real requests this took routing from 23% to 78%
+  correct on held-out requests, and wrong skills pushed from 18 of 23 to 5.
+- **Quoted text does not route.** Status headers, `awino-*` skill names,
+  `<pasted_content>` and IDE blocks are ignored by the router, so quoting the
+  agent back no longer sends you to the skill you quoted. To ask for a skill
+  by name, use its slash command (`/awino:awino-debug`).
+- **Background notifications are not your messages.** A task finishing is not
+  routed, logged as a turn, or answered with a due question.
+- **The routed-skill check is advisory.** The `Stop` hook no longer sends a
+  reply back for not loading the routed skill; it records `skill_skipped` in
+  the session log. The due-question check still applies.
+- **Measure before changing routing.** Keep a labelled JSONL file of your own
+  requests (`{"id", "split", "expected": ["direct" or skill, ...], "text"}`)
+  under `.awino/eval/` (gitignored: it holds your work text) and run
+  `awino reflect --labels .awino/eval/routing-labels.jsonl`. It reports
+  accuracy and wrong skills pushed per split. Tune phrases against the `tune`
+  split and judge on `holdout`.
 
 Session start prints `REFLECT DUE` once 20
   requests are logged and the last reflection is a week old, and it runs the
@@ -673,7 +697,7 @@ Expect the controller to:
 | Persona or skills missing | Run `awino install-status`, then `awino install --force` if a refresh is intended. |
 | Modes missing | Run `awino mode-status`, `awino install-mode`, then reload the editor. |
 | Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
-| Real work keeps getting `mode: direct` | Run `awino reflect`; each silent miss it lists needs an intent phrase and a test case. |
+| A request routes to the wrong skill, or to none when it needs one | Add it to your labelled eval, run `awino reflect --labels`, and change intent phrases only if the holdout score improves. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |

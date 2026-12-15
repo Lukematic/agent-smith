@@ -17,7 +17,6 @@ import typer
 from awino import (
     cli,
     config_review,
-    dispatch,
     doc_review,
     fix,
     guard,
@@ -729,6 +728,11 @@ def _run_hook(event: str) -> None:
         prompt_text = str(payload.get("prompt") or "").strip()
         from awino import header as header_mod
 
+        # A background task finishing is submitted as a prompt, but nobody
+        # typed it: route nothing, log no user turn, ask nothing (0.9.9).
+        if header_mod.is_host_event(prompt_text):
+            prompt_text = ""
+
         facts = header_mod.facts(
             workspace.state_root,
             workspace.project.root,
@@ -774,17 +778,11 @@ def _run_hook(event: str) -> None:
             # dispatch would do and which posture the words call for. Advisory
             # only: the hook never spawns - budget confirmation is mandatory
             # and a hook has nobody to confirm it.
-            decision = dispatch.decide(prompt_text, _skill_catalog())
+            # The header guidance above is the one routing signal; the
+            # lexical dispatch lines that used to follow it contradicted it.
             detected = stance.detect(prompt_text)
             current = stance.load_default(workspace.project.root)
             lines = []
-            if decision.confidence == "high" and decision.skill is not None:
-                lines.append(
-                    f"[awino] MATCHED {decision.skill.name} conf=high - run "
-                    f"'awino dispatch' or 'awino floor open' to execute"
-                )
-            elif decision.question:
-                lines.append(f"[awino] ROUTING {decision.confidence}: {decision.question}")
             if detected is not None and detected.name != current:
                 lines.append(f"[awino] STANCE -> {detected.name} ({detected.trigger_description})")
             from awino import deepplan
@@ -837,6 +835,12 @@ def _run_hook(event: str) -> None:
             session_log.append(workspace.state_root, session_id, "agent_question", asked)
             fstate = focus_mod.load_state(workspace.state_root, session_id)
             focus_mod.save_state(workspace.state_root, focus_mod.note_question(fstate))
+        # Advisory since 0.9.9: a skipped routed skill is logged for
+        # `awino reflect`, not blocked.
+        if not payload.get("stop_hook_active"):
+            missed = stop_guard.skill_missed(routed, blocks)
+            if missed:
+                session_log.append(workspace.state_root, session_id, "skill_skipped", missed)
         verdict = stop_guard.decide(payload, routed, blocks)
         if verdict:
             _echo(json.dumps(verdict))
@@ -857,17 +861,26 @@ def reflect_command(
         None, "--prompts", help="Replay this file (one request per line) instead of session logs."
     ),
     write: bool = typer.Option(True, "--write/--no-write", help="Save under .awino/reflections."),
+    labels: Path = typer.Option(
+        None,
+        "--labels",
+        help="Score routing against a labelled JSONL file (id, split, expected, text).",
+    ),
 ) -> None:
     """Replay logged requests through the router and propose what to improve.
 
     Read-only except the report. Counts how often a mode fired, lists long
     requests that got no mode (silent misses) and ties, and turns the counts
-    into a short improvement list. Exits 1 when any silent miss remains, so a
-    scheduled run can flag it.
+    into a short improvement list. ``--labels`` scores routing against a
+    labelled file instead (accuracy and wrong skills pushed, per split).
     """
     from awino import reflect
 
     workspace = _workspace()
+    if labels is not None:
+        scored = reflect.score_labels(labels, _skill_catalog(), workspace.project.root)
+        _echo(reflect.render_scores(scored).rstrip())
+        return
     if prompts is not None:
         lines = prompts.read_text(encoding="utf-8").splitlines()
         turns = [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
@@ -879,8 +892,6 @@ def reflect_command(
     _echo(text.rstrip())
     if write and prompts is None:
         _echo(f"WROTE  {reflect.write(workspace.state_root, text)}")
-    if any(r.silent_miss for r in rows):
-        raise typer.Exit(1)
 
 
 def _hook_self_checks(workspace) -> None:

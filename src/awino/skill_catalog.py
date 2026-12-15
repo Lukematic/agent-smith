@@ -270,6 +270,12 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"(\w+ ){0,2}(modes?|skills?|hooks?|router|persona)\b",
             _STRONG + 6,
         ),
+        # "make sure the modes are firing": checking the harness works.
+        (
+            r"\b(make sure|check|verify|confirm)( that)? (the |our |its )?(modes?|skills?|hooks?|"
+            r"router|routing) (are |is )?(actually )?(fir\w*|trigger\w*|load\w*|work\w*)",
+            _STRONG + 6,
+        ),
     ),
     "awino-consult": (
         (
@@ -314,6 +320,11 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"across (all )?(the )?(services|modules|files|codebase|repo)|"
             r"(move|switch|convert) (the |our |this )?[\w-]+( [\w-]+)? (from|to) [\w-]+|"
             r"replace [\w-]+ with [\w-]+)\b",
+            _STRONG,
+        ),
+        # A whole-repo analysis is RPI research, not a one-file answer.
+        (
+            r"\banaly[sz]e (this|the|our|my) (repo|repository|codebase)\b",
             _STRONG,
         ),
         (

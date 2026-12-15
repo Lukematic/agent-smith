@@ -80,8 +80,9 @@ def proposals(rows: list[Replay], corrections: list[str]) -> list[str]:
     ties = [r for r in rows if r.mode == "ask"]
     if misses:
         out.append(
-            f"{len(misses)} long request(s) produced no mode. Add intent phrases for them "
-            "in skill_catalog.INTENT_PHRASES and a case in tests/test_routing_realistic.py."
+            f"{len(misses)} long request(s) produced no mode. Most real work needs none: "
+            "score them with a labelled eval (awino reflect --labels) first, and add "
+            "skill_catalog.INTENT_PHRASES only for ones labelled with a skill."
         )
     if len(ties) / len(rows) > TIE_RATE_ALERT:
         out.append(
@@ -96,6 +97,76 @@ def proposals(rows: list[Replay], corrections: list[str]) -> list[str]:
     if not out:
         out.append("Routing looks healthy on logged turns; no change proposed.")
     return out
+
+
+@dataclass(frozen=True)
+class Scored:
+    id: str
+    split: str
+    expected: tuple[str, ...]
+    got: str
+    correct: bool
+    wrong_skill: bool
+
+
+def score_labels(path: Path, catalog: SkillCatalog, project: Path) -> list[Scored]:
+    """Score the router against a labelled JSONL file.
+
+    Each line: ``{"id", "split", "expected": [skill or "direct", ...], "text"}``.
+    A route is correct when its skill (or ``direct``) is expected; a tie is
+    correct when any tied skill is expected. ``wrong_skill`` marks a route
+    that pushed a skill the label does not allow - the costly error, because
+    the model is told to load it."""
+    rows = [r for r in replay_labelled(path) if r]
+    replays = replay([r["text"] for r in rows], catalog, project)
+    out: list[Scored] = []
+    for row, rep in zip(rows, replays, strict=True):
+        want = tuple(str(x) for x in row.get("expected") or ["direct"])
+        if rep.mode == "ask" and rep.alternatives:
+            got, good = (
+                "ask:" + ",".join(rep.alternatives),
+                any(a in want for a in rep.alternatives),
+            )
+        elif rep.skill:
+            got, good = rep.skill, rep.skill in want
+        else:
+            got, good = "direct", "direct" in want
+        out.append(
+            Scored(
+                str(row.get("id")),
+                str(row.get("split") or "all"),
+                want,
+                got,
+                good,
+                got != "direct" and not good,
+            )
+        )
+    return out
+
+
+def replay_labelled(path: Path) -> list[dict]:
+    out: list[dict] = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        raw = raw.strip()
+        if raw and not raw.startswith("#"):
+            out.append(json.loads(raw))
+    return out
+
+
+def render_scores(scored: list[Scored]) -> str:
+    lines = ["| Split | Correct | Wrong skill pushed |", "| --- | --- | --- |"]
+    for split in [*sorted({s.split for s in scored}), "all"]:
+        part = [s for s in scored if split in ("all", s.split)]
+        if not part:
+            continue
+        ok = sum(s.correct for s in part)
+        bad = sum(s.wrong_skill for s in part)
+        lines.append(f"| {split} | {ok}/{len(part)} ({ok / len(part):.0%}) | {bad}/{len(part)} |")
+    misses = [s for s in scored if not s.correct]
+    if misses:
+        lines += ["", "Misses (id: got -> expected):"]
+        lines += [f"- {s.id}: {s.got} -> {' or '.join(s.expected)}" for s in misses]
+    return "\n".join(lines) + "\n"
 
 
 def _clip(text: str, n: int = 110) -> str:
