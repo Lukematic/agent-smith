@@ -130,7 +130,7 @@ class TestUnresolvedQuestions:
         assert len(found) == 1
 
 
-def _run_hook(project: Path, event: str, payload: dict) -> subprocess.CompletedProcess[str]:
+def _hook_subprocess(project: Path, event: str, payload: dict) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AWINO_PROJECT"] = str(project)
     env.pop("VIRTUAL_ENV", None)
@@ -176,9 +176,9 @@ class TestLiveIncidentReplay:
             success_metric="user does not repeat instructions",
         )
         session_id = "sess-incident-replay"
-        _run_hook(tmp_path, "session-start", {"session_id": session_id})
+        _hook_subprocess(tmp_path, "session-start", {"session_id": session_id})
 
-        first = _run_hook(
+        first = _hook_subprocess(
             tmp_path,
             "prompt",
             {"session_id": session_id, "prompt": "never rename the config keys in this project"},
@@ -186,7 +186,7 @@ class TestLiveIncidentReplay:
         assert first.returncode == 0, first.stdout + first.stderr
         assert "already have" not in first.stdout
 
-        second = _run_hook(
+        second = _hook_subprocess(
             tmp_path,
             "prompt",
             {"session_id": session_id, "prompt": "never rename the config keys in this project"},
@@ -194,7 +194,7 @@ class TestLiveIncidentReplay:
         assert second.returncode == 0, second.stdout + second.stderr
         assert "this looks similar to what you said at turn 1" in second.stdout
 
-        unrelated = _run_hook(
+        unrelated = _hook_subprocess(
             tmp_path,
             "prompt",
             {"session_id": session_id, "prompt": "what testing framework does this project use"},

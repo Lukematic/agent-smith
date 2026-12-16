@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import subprocess
-import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -265,6 +264,8 @@ def _version_key(version: str) -> tuple[int, ...]:
 
 
 def _http_get(url: str, timeout: float) -> str:
+    import urllib.request  # lazy: ~50 ms, only needed when checking (0.9.10)
+
     with urllib.request.urlopen(url, timeout=timeout) as response:
         return response.read().decode("utf-8")
 

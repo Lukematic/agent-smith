@@ -13,12 +13,14 @@ import re
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import httpx
 import yaml
 
 from awino.paths import AwinoPaths
+
+if TYPE_CHECKING:  # httpx costs ~70 ms to import; hooks never fetch (0.9.10)
+    import httpx
 
 DEFAULT_STALE_DAYS = 14
 DEFAULT_BUDGET = 3
@@ -249,6 +251,8 @@ class KnowledgeStore:
 
         status = "REFRESHED" if existing else "FETCHED"
         url = RAW_BASES[source_id] + path
+        import httpx
+
         client = self._client or httpx.Client(timeout=30.0, follow_redirects=True)
         try:
             try:
@@ -339,6 +343,8 @@ class KnowledgeStore:
     # ── drift ────────────────────────────────────────────────────────────────
     def upstream_paths(self, client: httpx.Client | None = None) -> tuple[set[str], set[str], str]:
         """Return chapter paths, appendix example dirs, and the tree sha."""
+        import httpx
+
         owned = client or self._client or httpx.Client(timeout=30.0, follow_redirects=True)
         try:
             response = owned.get(TREE_API, headers={"User-Agent": "awino"})
