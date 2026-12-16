@@ -116,7 +116,7 @@ def test_quoting_the_agent_does_not_route_to_the_quoted_skill(
             "awino-self-update",
         ),
         ("Commit the working tree changes with a sensible message.", "awino-brain"),
-        ("is the tuberculosis ingested yet or no", "awino-evidence"),
+        ("is the data loaded yet or no", "awino-evidence"),
     ],
 )
 def test_word_overlap_alone_routes_nothing(
