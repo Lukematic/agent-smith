@@ -2,7 +2,29 @@
 set -u
 
 export AWINO_PROJECT="${AWINO_PROJECT:-$PWD}"
-PLUGIN_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+# PreToolUse fires on every Bash/Edit/Write call, and it only acts in a project
+# whose intent is on file (hookrun: pre-tool reads .awino/project.yaml, or a
+# legacy .smith/ one it migrates). With neither, it has nothing to check, so
+# do not start Python at all (0.9.10). Keep in step with hookrun's pre-tool.
+if [ "${1:-}" = "hook" ] && [ "${2:-}" = "pre-tool" ] \
+  && [ ! -f "$AWINO_PROJECT/.awino/project.yaml" ] \
+  && [ ! -f "$AWINO_PROJECT/.smith/project.yaml" ]; then
+  exit 0
+fi
+
+# Resolve the plugin root without forking (each fork costs tens of ms on
+# Windows, and this runs on every hook).
+# Windows callers may pass C:\\...\\bin\\awino, so split on either separator.
+case "$0" in
+  */* | *\\*) _self_dir=${0%[/\\]*} ;;
+  *) _self_dir=. ;;
+esac
+_here=$PWD
+CDPATH= cd -- "$_self_dir/.." || exit 1
+PLUGIN_ROOT=$PWD
+cd -- "$_here" || exit 1
+unset _self_dir _here
 
 # Sanitize no_proxy/NO_PROXY: bracketed IPv6 literals (e.g. [::1]) make
 # aiohttp/yarl raise "InvalidURL: Invalid port" when reading proxy env.
@@ -34,4 +56,37 @@ fi
 
 export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 unset VIRTUAL_ENV CONDA_PREFIX
-exec uv run --frozen --no-dev --directory "$PLUGIN_ROOT" awino "$@"
+
+# Fast path (0.9.10): `uv run` re-checks the environment on every call
+# (~0.2 s), and hooks call this launcher on every prompt, reply and tool use.
+# Sync once per lock change, stamp it, then exec the locked venv directly.
+_venv="$PLUGIN_ROOT/.venv"
+_stamp="$_venv/.awino-synced"
+_locate() {
+  if [ -x "$_venv/Scripts/python.exe" ]; then
+    _bin="$_venv/Scripts"; _py="$_bin/python.exe"; _cli="$_bin/awino.exe"
+  elif [ -x "$_venv/bin/python" ]; then
+    _bin="$_venv/bin"; _py="$_bin/python"; _cli="$_bin/awino"
+  else
+    _bin=""; _py=""; _cli=""
+  fi
+}
+_locate
+if [ -z "$_py" ] || [ ! -x "$_cli" ] || [ ! -f "$_stamp" ] || [ "$PLUGIN_ROOT/uv.lock" -nt "$_stamp" ]; then
+  if uv sync --frozen --no-dev --inexact --quiet --directory "$PLUGIN_ROOT" >&2; then
+    _locate
+    [ -n "$_py" ] && : > "$_stamp"
+  fi
+fi
+if [ -z "$_py" ] || [ ! -x "$_cli" ]; then
+  exec uv run --frozen --no-dev --directory "$PLUGIN_ROOT" awino "$@"
+fi
+# What `uv run` gives the CLI: its venv first on PATH, and VIRTUAL_ENV, which
+# provision.py and toolchain.py use to scrub it from project child processes.
+export PATH="$_bin:$PATH"
+export VIRTUAL_ENV="$_venv"
+if [ "${1:-}" = "hook" ]; then
+  shift
+  exec "$_py" -m awino.hookrun "$@"
+fi
+exec "$_cli" "$@"

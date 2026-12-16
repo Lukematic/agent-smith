@@ -673,6 +673,24 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.9.10 hooks are fast, measured on Windows against 0.9.9 (best of 5):
+
+- **Hooks skip the CLI.** The launcher syncs the locked environment once per
+  `uv.lock` change, then runs its Python directly instead of `uv run`, and
+  hooks run through `awino.hookrun` instead of importing every command. The
+  prompt hook went from 1.11 s to 0.57 s, Stop from 1.22 s to 0.61 s, and
+  session start from 1.11 s to 0.56 s. `awino hook <event>` runs the same
+  code, and a test checks both print the same bytes.
+- **Idle PreToolUse costs almost nothing.** In a project without
+  `.awino/project.yaml` the tool-call hook has nothing to check, so the
+  launcher exits before Python starts: 1.19 s to 0.19 s per Bash, Edit or
+  Write call. With a confirmed project it runs and takes about 0.48 s.
+- **Docs coverage checks only A.W.I.N.O.'s own docs.** `awino buddy` used to
+  list every A.W.I.N.O. command as undocumented in any project with a
+  `docs/` folder. Outside the A.W.I.N.O. repo it now prints one skipped line.
+- **Hook output is UTF-8.** Session start echoes your recent messages; an
+  arrow or emoji in one used to crash it on Windows.
+
 Session start prints `REFLECT DUE` once 20
   requests are logged and the last reflection is a week old, and it runs the
   daily update check itself, so neither depends on the agent remembering to.
@@ -698,6 +716,8 @@ Expect the controller to:
 | Modes missing | Run `awino mode-status`, `awino install-mode`, then reload the editor. |
 | Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
 | A request routes to the wrong skill, or to none when it needs one | Add it to your labelled eval, run `awino reflect --labels`, and change intent phrases only if the holdout score improves. |
+| Hooks feel slow | Time one: `Measure-Command { '{}' \| awino hook prompt }`. Over a second means the fast path is off: check `.venv/.awino-synced` exists in the plugin folder, or run `awino update`. |
+| `awino buddy` lists many `DOCS_COVERAGE` lines | Update to 0.9.10; earlier versions checked your project's `docs/` for A.W.I.N.O.'s own commands. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |

@@ -34,7 +34,7 @@ from awino import (
 )
 from awino.cli import _echo, _paths, _skill_catalog, _workspace
 from awino.enforce import LOOPS, Ledger, LoopEvent, Run
-from awino.paths import Workspace, project_state_dir
+from awino.paths import AwinoPaths, Workspace, project_state_dir
 
 # Honest marker detail prefix written by `buddy --fix` for a declared loop
 # that was never walked. The event kind stays "loop_started" (a real kind,
@@ -1096,6 +1096,13 @@ def _report_repo_hygiene(project_root: Path) -> None:
         for finding in dead:
             _echo(f"  DEAD_CODE  {finding.target}: {finding.detail}")
         _echo("  (deep tier: `buddy health --deep` runs the suite under coverage)")
+    # Docs coverage and drift are about A.W.I.N.O.'s own commands and skills,
+    # so they only mean something inside the A.W.I.N.O. repo. Run in a user
+    # project they flagged every command as undocumented (0.9.10).
+    if not AwinoPaths._is_home(project_root):
+        _echo("  DOCS_COVERAGE  skipped: not the A.W.I.N.O. repo (checks A.W.I.N.O.'s own docs)")
+        _echo("")
+        return
     # Docs coverage: every registered command and every skill documented.
     entries = _command_help_entries()
     names = [name for name, _ in entries]
