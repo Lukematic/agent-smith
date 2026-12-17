@@ -262,6 +262,7 @@ from awino.cli import (  # noqa: E402
     brain,
     brief,
     buddy,
+    critique,
     deepplan,
     dispatch,
     gate,
@@ -286,6 +287,7 @@ app.add_typer(release.release_app, name="release")
 del (
     brain,
     brief,
+    critique,
     deepplan,
     buddy,
     dispatch,

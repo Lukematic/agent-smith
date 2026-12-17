@@ -1,6 +1,6 @@
 """Held-out routing: natural requests (3 per canonical skill) that were not used to
 tune the intent phrases. The floor guards against overfitting the phrase lists:
-at least 42 of 54 must route to the intended skill, and none may route with high
+at least 45 of 57 must route to the intended skill, and none may route with high
 confidence to a different one (an ambiguous answer is allowed - it asks, it does
 not misroute)."""
 
@@ -35,6 +35,11 @@ HELD_OUT: dict[str, tuple[str, str, str]] = {
         "help me think through a sponsor's problem in a field I don't know",
         "I need a proposal for the steering committee about this new space",
         "brain mode on this messy problem please",
+    ),
+    "critique": (
+        "tighten up my status email to the program office, it rambles",
+        "here is my abstract, tell me what is weak about it",
+        "check my write-up before the review meeting tomorrow",
     ),
     "config-review": (
         "review my claude settings and hooks for risky permissions",
@@ -108,7 +113,7 @@ HELD_OUT: dict[str, tuple[str, str, str]] = {
     ),
 }
 
-FLOOR = 42
+FLOOR = 45  # 42 of 54 before awino-critique; same 78% ratio of 57
 CASES = [(f"awino-{skill}", text) for skill, texts in HELD_OUT.items() for text in texts]
 
 
@@ -122,7 +127,7 @@ def catalog() -> SkillCatalog:
 
 
 def test_held_out_set_covers_every_bundled_skill_three_times() -> None:
-    assert len(CASES) == 54
+    assert len(CASES) == 57
     on_disk = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}
     assert {skill for skill, _ in CASES} == on_disk
 

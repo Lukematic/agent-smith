@@ -302,6 +302,7 @@ is enforceable, while shell filesystem effects cannot be comprehensively inspect
 | "update yourself", "refresh knowledge" | `awino:awino-self-update` |
 | plan in depth, grill or challenge me, define the problem, break it down by priority, steps into seeds, planning mode | `awino:awino-deepplan` |
 | brainstorm, sponsor problem, proposal, whitepaper, brain mode | `awino:awino-brain` |
+| critique my writing, review my draft, is my reasoning sound | `awino:awino-critique` |
 | diagram, chart, visualization, image, schematic, dashboard | `awino:awino-visualize` |
 | missing `.awino/`, first run, set up A.W.I.N.O. | `awino:awino-bootstrap` |
 | raw idea, sparse repo, unclear mission | `awino:awino-discover` |

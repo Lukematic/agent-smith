@@ -138,9 +138,15 @@ def understand_waive(
 def explain_default(
     ctx: typer.Context,
     run_id: str = typer.Option(None, "--run", help="Run id, defaults to current"),
+    audience: str = typer.Option(
+        "", "--for", help="Reshape the recorded explanation for: manager, sponsor, peer, general."
+    ),
 ) -> None:
     """Show the explanation scaffold, with the brief it must answer to."""
     if ctx.invoked_subcommand is not None:
+        return
+    if audience:
+        _explain_for(run_id, audience)
         return
     resolved = _resolve_run(run_id)
     if not _requires(resolved, Gate.EXPLAINED):
@@ -198,6 +204,46 @@ def explain_record(
     _echo("EXPLAINED  show the human this, in your reply:")
     for section in mission_brief.EXPLANATION:
         _echo(f"  {section.heading}: {mission_brief.field(text, section.heading)}")
+    _echo(
+        "TEACH-BACK  then ask the human to give the 30-second version in their own words, "
+        'and critique theirs (awino critique --text "<their words>" --for manager). '
+        "For another audience: awino explain --for manager|sponsor|peer|general"
+    )
+
+
+# What each audience hears first, from the recorded explanation and brief.
+_ORDER = {
+    "manager": ("30-second version", "What we noticed", "What we did"),
+    "sponsor": ("Why", "30-second version", "What we noticed"),
+    "peer": ("What we did", "Why", "What we noticed"),
+    "general": ("30-second version", "Why"),
+}
+
+
+def _explain_for(run_id: str | None, audience: str) -> None:
+    from awino import critique as critique_lib
+
+    if audience not in critique_lib.AUDIENCES:
+        _echo(f"REFUSED  --for must be one of: {', '.join(critique_lib.AUDIENCES)}")
+        raise typer.Exit(2)
+    resolved = _resolve_run(run_id)
+    path = mission_brief.explanation_path(_ledger().run_dir(resolved))
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if mission_brief.problems(text, mission_brief.EXPLANATION):
+        _echo("NOT_YET  write and record the explanation first: awino explain")
+        raise typer.Exit(1)
+    reader = critique_lib.AUDIENCES[audience]
+    _echo(f"FOR {reader.reader.upper()}")
+    _echo(f"  lead with: {reader.lead_with}")
+    _echo(f"  cut:       {reader.cut}")
+    _echo(f"  length:    {reader.length}")
+    _echo("SOURCE (in the order this reader needs it):")
+    for heading in _ORDER[audience]:
+        _echo(f"  {heading}: {mission_brief.field(text, heading)}")
+    _echo(
+        "WRITE  the version for this reader from the source above, in their words; then "
+        "show the human what you cut and why, so they learn to do it themselves."
+    )
 
 
 app.add_typer(understand_app, name="understand")

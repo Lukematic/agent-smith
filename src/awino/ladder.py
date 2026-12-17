@@ -44,6 +44,7 @@ def choose(request: str, skill: str, verify: str | None, scope: list[str]) -> Lo
     if verdict.actual is Rung.PROMPT and skill in {
         "awino-consult",
         "awino-visualize",
+        "awino-critique",
         "awino-memory",
     }:
         return LoopChoice("direct", f"prompt rung, {skill} answers directly", rung)
