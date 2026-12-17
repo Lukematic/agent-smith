@@ -24,3 +24,6 @@ test-results*.xml
 
 # Per-task knowledge budget accounting (runtime state, 0.9.9)
 knowledge/accounting/
+
+# awino tidy archives here; kept on disk, never committed
+/archive/

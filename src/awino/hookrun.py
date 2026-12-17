@@ -247,6 +247,15 @@ def _run(event: str) -> int:
             missed = stop_guard.skill_missed(routed, blocks)
             if missed:
                 session_log.append(workspace.state_root, session_id, "skill_skipped", missed)
+        # The prompt hook decided the due question at the start of the turn.
+        # A brief the human confirmed during the turn no longer needs asking.
+        quiz = (routed or {}).get("quiz")
+        if (
+            isinstance(quiz, dict)
+            and quiz.get("trigger") == "understand"
+            and not focus_mod.brief_pending(workspace.state_root)
+        ):
+            routed = {**routed, "quiz": None}
         verdict = stop_guard.decide(payload, routed, blocks)
         if verdict:
             _echo(json.dumps(verdict))

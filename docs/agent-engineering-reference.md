@@ -66,3 +66,19 @@ awino validate --selftest        # prove the validator still blocks bad input
 ```
 
 ---
+
+## Spawning subagents
+
+Before spawning, write the ownership table. Two subagents must never own the same
+file; concurrent writes destroy work silently.
+
+Every assignment carries all five, because the subagent knows nothing you know:
+
+1. objective, one sentence
+2. **file scope** it may write
+3. context to read first
+4. the exact verification command
+5. an explicit completion signal
+
+Subagents are leaf nodes. They do not spawn further. When one reports done,
+**verify it yourself** by running the command. A success claim is not evidence.
