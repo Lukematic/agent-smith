@@ -673,6 +673,20 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.9.13 the default surface is about your work, not the machinery:
+
+- **Quieter help.** 23 commands the mission audit (`docs/mission-audit.md`)
+  found serve none of understand, plan, explain, notice or critique - book
+  upkeep (`fetch`, `route`, `drift`, `knowledge-update`), repo watching,
+  orchestration floors, advanced gate tools - no longer appear in `--help`.
+  Nothing was deleted: each still runs, and `docs/commands.md` lists all of
+  them.
+- **Leaner persona.** The subagent-spawning detail moved to
+  `docs/agent-engineering-reference.md`.
+- **Fix:** the Stop hook no longer asks you to confirm a task brief you
+  already confirmed earlier in the same turn.
+- `awino tidy` archives stay on disk under `archive/` and out of git.
+
 Since 0.9.12 A.W.I.N.O. critiques your writing and reasoning so you improve
 each time:
 

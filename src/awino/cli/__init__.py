@@ -284,6 +284,51 @@ app.add_typer(loopctl.loop_app, name="loop")
 app.add_typer(proof.proof_app, name="proof")
 app.add_typer(release.release_app, name="release")
 
+
+# Mission first (0.9.13): the commands docs/mission-audit.md tagged "none" -
+# agent-engineering upkeep and orchestration machinery that serve none of
+# understand, plan, explain, notice or critique. Hidden from --help only:
+# each still runs, and docs/commands.md still lists every command.
+QUIET_COMMANDS = frozenset(
+    {
+        "auto",
+        "delegate",
+        "drift",
+        "fetch",
+        "floor open",
+        "floor close",
+        "gate checkpoint",
+        "gate decide",
+        "gate graph",
+        "gate loop",
+        "gate record-completeness",
+        "gate score",
+        "knowledge-update",
+        "proof export",
+        "proof verify",
+        "registry-json",
+        "route",
+        "status",
+        "step",
+        "watch",
+        "watch-add",
+        "watch-list",
+        "watch-remove",
+    }
+)
+
+
+def _quiet(typer_app: typer.Typer, prefix: str = "") -> None:
+    for command in typer_app.registered_commands:
+        name = command.name or command.callback.__name__.replace("_", "-")
+        if prefix + name in QUIET_COMMANDS:
+            command.hidden = True
+    for group in typer_app.registered_groups:
+        _quiet(group.typer_instance, f"{prefix}{group.name} ")
+
+
+_quiet(app)
+
 del (
     brain,
     brief,

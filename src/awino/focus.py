@@ -165,6 +165,21 @@ def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) 
     )
 
 
+def brief_pending(state_root: Path) -> bool:
+    """Whether the active run still waits on its task brief. Never raises."""
+    from awino.enforce import Ledger
+
+    try:
+        ledger = Ledger(state_root)
+        current = ledger.inspect_current()
+        if current.status != "active" or current.run is None:
+            return False
+        brief = _brief_focus(ledger, current.run)
+    except Exception:
+        return False
+    return bool(brief.get("brief_heading") or brief.get("brief_ready"))
+
+
 def _short(text: str, limit: int = 160) -> str:
     return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
 
