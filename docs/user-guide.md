@@ -673,6 +673,25 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.9.12 A.W.I.N.O. critiques your writing and reasoning so you improve
+each time:
+
+- **`awino critique <file> --for manager|sponsor|peer|general`** (or `--text`,
+  or piped in) counts what can be counted - long sentences, acronyms you never
+  defined, hedges, passive voice - and quotes each one. It keeps the counts, so
+  the next critique shows `SINCE LAST`: what got better or worse per 100 words.
+- **The `awino-critique` skill** does the judging: it says your point back in
+  one line, names at most three problems in your own words, rewrites for the
+  reader, gives the principle behind each change, then asks you to rewrite one
+  sentence yourself. "Critique my writing", "review my draft before I send
+  it", "is my reasoning sound" route there.
+- **`awino explain --for manager|sponsor|peer|general`** reorders a recorded
+  explanation for that reader: what to lead with, what to cut, how long.
+- **Teach-back:** `awino explain record` ends by asking you to give the
+  30-second version in your own words, and critiques it.
+- **Fix:** `awino update` no longer adds `.kilo/` files to a project that does
+  not use Kilo.
+
 Since 0.9.11 every real task starts with understanding and ends with an
 explanation (mission first):
 

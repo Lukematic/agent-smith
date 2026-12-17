@@ -37,6 +37,7 @@
     "cmd:clean",
     "cmd:config-review",
     "cmd:context",
+    "cmd:critique",
     "cmd:debug attempt",
     "cmd:debug authorize-fix",
     "cmd:debug begin",
@@ -174,6 +175,7 @@
     "skill:awino-brain",
     "skill:awino-config-review",
     "skill:awino-consult",
+    "skill:awino-critique",
     "skill:awino-debug",
     "skill:awino-deepplan",
     "skill:awino-delegate",
@@ -195,5 +197,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.9.11"
+  "version": "0.9.12"
 }

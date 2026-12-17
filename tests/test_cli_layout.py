@@ -33,7 +33,8 @@ CLI_PACKAGE = SRC / "cli"
 # list / use / export (Brain mode), deepplan start / stage / record / ask /
 # answer / defer / learn / grill-done / confirm / compile / go / done / seeds / list / use
 # (Deep Plan), reflect (routing reflection, 0.9.7), understand confirm /
-# understand waive / explain record (mission first, 0.9.11). 143 names.
+# understand waive / explain record (mission first, 0.9.11), critique
+# (writing critique, 0.9.12). 144 names.
 PRE_SPLIT_COMMANDS = frozenset(
     {
         "ask",
@@ -144,6 +145,7 @@ PRE_SPLIT_COMMANDS = frozenset(
         "proof verify",
         "push",
         "reflect",
+        "critique",
         "explain record",
         "understand confirm",
         "understand waive",
@@ -268,8 +270,8 @@ class TestCommandSurfaceIsUnchanged:
         )
 
     def test_command_count_is_exactly_the_registered_set(self) -> None:
-        assert len(PRE_SPLIT_COMMANDS) == 143
-        assert len(_registered(cli.app)) == 143
+        assert len(PRE_SPLIT_COMMANDS) == 144
+        assert len(_registered(cli.app)) == 144
 
     def test_public_entry_points_survive(self) -> None:
         assert isinstance(cli.app, typer.Typer)

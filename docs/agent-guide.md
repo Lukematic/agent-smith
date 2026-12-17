@@ -134,6 +134,7 @@ canonical names and intended routes are:
 | Knowledge and installation update work | `awino-self-update` |
 | Evidence sufficiency and citation review | `awino-evidence` |
 | Reproducible research pipelines | `awino-reproducibility` |
+| Critique of the human's writing or reasoning, so they improve | `awino-critique` |
 | Diagrams, charts, schematics, and interactive visualizations | `awino-visualize` |
 | First-run scaffold and registry verification | `awino-bootstrap` |
 

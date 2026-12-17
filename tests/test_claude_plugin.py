@@ -18,6 +18,7 @@ CANONICAL_SKILLS = {
     "awino-consult",
     "awino-deepplan",
     "awino-delegate",
+    "awino-critique",
     "awino-debug",
     "awino-discover",
     "awino-evidence",

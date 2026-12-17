@@ -367,6 +367,23 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             _STRONG,
         ),
     ),
+    # Mission first (0.9.12): the human's own writing or reasoning, to improve
+    # it. Weighted above Brain's "sponsor" so "review my draft before I send it
+    # to the sponsor" is a critique, not a brainstorm.
+    "awino-critique": (
+        (
+            r"\b(critique|critici[sz]e|proofread|wordsmith|tighten|polish)\b.{0,30}\b(my|this|the|our)\b|"
+            r"\b(review|check|look over|feedback on|edit)\s+(my|this)\s+(\w+ ){0,2}(draft|email|summary|"
+            r"writing|abstract|paragraph|memo|message|update|write-?up|wording|sentence|intro\w*)\b|"
+            r"\bmake (this|my|the) (\w+ )?(paragraph|email|summary|draft|text|sentence|abstract|"
+            r"wording|message|update|intro\w*) (\w+ )?(clearer|better|tighter|shorter|more concise|"
+            r"more readable)\b|"
+            r"\bhow does (this|my) (\w+ )?(read|sound)\b|"
+            r"\bis my (reasoning|argument|logic|thinking) (\w+ )?(sound|right|solid|valid)\b|"
+            r"\bpoke holes in my\b|\bcritique my\b",
+            _STRONG + 12,
+        ),
+    ),
     "awino-visualize": (
         (
             r"\b(diagram|chart|graph|plot|visuali[sz]\w*|dashboard|schematic|flowchart|"
@@ -557,6 +574,7 @@ SKILL_MODES: dict[str, str] = {
     "awino-brain": "brain",
     "awino-config-review": "config-review",
     "awino-consult": "consult",
+    "awino-critique": "critique",
     "awino-debug": "debug",
     "awino-deepplan": "deep-plan",
     "awino-delegate": "build",
