@@ -66,6 +66,36 @@ Each phase ships on its own and is judged before the next starts.
 5. **Routing** for understanding requests. Check: holdout accuracy up, wrong
    skills pushed not up.
 
+#### P1 design (from the code, 2026-12-17)
+
+- Two new gates, `understood` and `explained`, added by `gate open` (CLI
+  policy, like the session guard) to code-change, refactor, research and
+  authoring runs. The core ledger contracts and `auto`/`stepper` (tagged
+  "none") are unchanged. Bugfix keeps its debug lifecycle.
+- Like `planned`, neither can be self-attested: `gate record --attest`
+  refuses them.
+- `awino understand`: shows the brief for the active run
+  (`<run dir>/brief.md`) and the next missing section with its question,
+  to ask one per turn with a proposed answer. Sections: Problem, Why it
+  matters (to the sponsor or task lead), What solving it changes, Approach,
+  Why this is the smallest change, How we will know.
+- `awino understand confirm --by <who> --quote "<their words>"` validates the
+  brief and satisfies `understood`. `gate plan approve` refuses until then
+  (understand before plan). `deepplan go` satisfies it from the deep plan's
+  human-confirmed frame stage instead of asking again.
+- `gate open --no-mission "<why>"` skips both gates, recorded on the run;
+  `awino understand waive --by --reason` waives the brief after opening.
+- `awino explain` prints the explanation scaffold with the brief's problem
+  and why; `awino explain record --by <who>` validates `<run dir>/
+  explanation.md` (What we did, Why, What we noticed that could come next,
+  30-second version), prints it, and satisfies `explained`. `gate close`
+  needs it like any gate.
+- Prompt hook: while `understood` is open, QUESTION DUE (understand) names
+  the next section; once confirmed, FOCUS shows the task's why and what it
+  changes every turn.
+- Workflow policy `mission_first` (default on) lets a confirmed project turn
+  it off.
+
 ### P2 - 0.9.12: critique and audiences
 
 Writing and reasoning critique as a first-class mode (issues, rewrite, why it
