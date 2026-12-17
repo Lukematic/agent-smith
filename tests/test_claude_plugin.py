@@ -347,6 +347,8 @@ def test_launcher_isolates_backend_environment_and_keeps_target_project(tmp_path
         "target.txt",
         "--plan",
         str(plan),
+        "--no-mission",
+        "launcher isolation test; the brief is covered in test_mission_first.py",
     )
     assert opened.returncode == 0, opened.stdout + opened.stderr
     approved = run("gate", "plan", "approve", "--by", "test")

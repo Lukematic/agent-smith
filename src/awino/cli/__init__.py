@@ -273,6 +273,7 @@ from awino.cli import (  # noqa: E402
     proof,
     release,
     think,
+    understand,
 )
 
 app.add_typer(brain.brain_app, name="brain")
@@ -297,4 +298,5 @@ del (
     proof,
     release,
     think,
+    understand,
 )

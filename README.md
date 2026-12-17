@@ -238,6 +238,8 @@ profile (`~/.awino/brain/me.md`) never leaves your machine.
 | [Recovery 0.8.1 plan](docs/recovery-0.8.1-plan.md) | Step-by-step verification, closure integrity, and cutover plan |
 | [Mission](docs/MISSION.md) | Product mission and naming rationale |
 | [Philosophy](docs/PHILOSOPHY.md) | Owner's working philosophy and how the product enforces it |
+| [Mission audit](docs/mission-audit.md) | Every command, skill, hook and instruction tagged by the part of the mission it serves, with real use counts |
+| [Agent-engineering reference](docs/agent-engineering-reference.md) | Knowledge protocol, delegation and authoring contract, loaded on demand |
 | [Installation](docs/install.md) | Detailed installer and harness destinations |
 | [Architecture](docs/architecture.md) | Internal layers and design boundaries |
 | [Deployment](docs/deployment.md) | Global and project-local deployment choices |

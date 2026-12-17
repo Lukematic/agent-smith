@@ -42,7 +42,17 @@ def test_planned_contract_requires_plan_and_guards_execution(tmp_path: Path) -> 
 
     plan = tmp_path / "plan.md"
     plan.write_text("# Plan\n", encoding="utf-8")
-    opened = run_cli(tmp_path, "gate", "open", "code-change", "change", "--plan", str(plan))
+    opened = run_cli(
+        tmp_path,
+        "gate",
+        "open",
+        "code-change",
+        "change",
+        "--plan",
+        str(plan),
+        "--no-mission",
+        "tests the plan contract; the brief is covered in test_mission_first.py",
+    )
     assert opened.returncode == 0, opened.stdout + opened.stderr
 
     blocked = run_cli(
@@ -207,7 +217,15 @@ def test_deliverable_substitution_incident_is_refused(tmp_path: Path) -> None:
     vocabulary and the partial-as-complete report must now be mechanically
     refused end-to-end through the real CLI, not just the ledger unit tests.
     """
-    opened = run_cli(tmp_path, "gate", "open", "research", "run 10 indicator scans")
+    opened = run_cli(
+        tmp_path,
+        "gate",
+        "open",
+        "research",
+        "run 10 indicator scans",
+        "--no-mission",
+        "tests deliverable counting; the brief is covered in test_mission_first.py",
+    )
     assert opened.returncode == 0, opened.stdout + opened.stderr
 
     escape_hatch = run_cli(
@@ -355,7 +373,15 @@ def test_gate_close_refuses_open_seed_then_succeeds_after_work_close(tmp_path: P
     issue_id = json.loads(created.stdout)["id"]
 
     opened = run_cli(
-        tmp_path, "gate", "open", "research", "verify seed linkage", "--issue", issue_id
+        tmp_path,
+        "gate",
+        "open",
+        "research",
+        "verify seed linkage",
+        "--issue",
+        issue_id,
+        "--no-mission",
+        "tests seed closure; the brief is covered in test_mission_first.py",
     )
     assert opened.returncode == 0, opened.stdout + opened.stderr
     run_id = opened.stdout.split()[1]

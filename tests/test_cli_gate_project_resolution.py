@@ -52,7 +52,18 @@ def _open_code_run(project: Path, awino_home: Path, objective: str, scope: str):
     plan = project / "plan.md"
     plan.write_text("# Plan\n", encoding="utf-8")
     opened = _run_awino(
-        ["gate", "open", "code-change", objective, "--scope", scope, "--plan", str(plan)],
+        [
+            "gate",
+            "open",
+            "code-change",
+            objective,
+            "--scope",
+            scope,
+            "--plan",
+            str(plan),
+            "--no-mission",
+            "tests project resolution; the brief is covered in test_mission_first.py",
+        ],
         project,
         awino_home,
     )

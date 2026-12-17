@@ -194,12 +194,19 @@ def gate_open(
         "--continue-session",
         help="Why this run continues the task this session already served. Recorded on the run.",
     ),
+    no_mission: str = typer.Option(
+        "",
+        "--no-mission",
+        help="Skip the task brief and the closing explanation, with the reason. Recorded on the run.",
+    ),
 ) -> None:
     """Open a run and print the gates it must satisfy before it can close."""
     if loop not in LOOPS:
         _echo(f"LOOP_INVALID  {loop!r}; one of {', '.join(LOOPS)}")
         raise typer.Exit(2)
-    required = list(CONTRACTS[task_class]) + list(also or [])
+    intent = onboarding.load(_workspace().project.root)
+    mission_gates = _mission_gates(task_class, intent, no_mission)
+    required = list(CONTRACTS[task_class]) + list(also or []) + mission_gates
     if Gate.PLANNED in required and plan is None:
         _echo("PLAN_REQUIRED  schema v2 runs containing the planned gate require --plan")
         raise typer.Exit(2)
@@ -216,7 +223,6 @@ def gate_open(
         if why:
             _echo(f"DEEP_PLAN_RUN  {why}")
             raise typer.Exit(2)
-    intent = onboarding.load(_workspace().project.root)
     if intent and intent.source == "confirmed" and intent.workflow.issue_required:
         if not issue:
             _echo("ISSUE_REQUIRED  this project's workflow requires an issue ID")
@@ -248,12 +254,14 @@ def gate_open(
         task_class,
         objective,
         file_scope=list(scope or []),
-        extra_gates=list(also or []),
+        extra_gates=list(also or []) + mission_gates,
         plan_path=plan_path,
         issue_id=linked_issue.id if linked_issue else None,
         opened_by=by,
         loop=loop,
     )
+    if no_mission.strip() and task_class in MISSION_CLASSES:
+        ledger.append_artifact(run.run_id, "mission-waived", by or "agent", {"reason": no_mission})
     if intent and intent.bootstrap:
         ledger.append_artifact(
             run.run_id,
@@ -290,10 +298,54 @@ def gate_open(
         _echo(f"  [ ] {gate}")
     _echo("")
     _echo('Record each with: awino gate record <gate> --cmd "<command>"')
+    if Gate.UNDERSTOOD in mission_gates:
+        from awino import mission_brief
+
+        first = mission_brief.BRIEF[0]
+        _echo("")
+        _echo("UNDERSTAND FIRST  before the plan, write the task brief with the human,")
+        _echo("  one question per turn, each with your proposed answer for them to correct.")
+        _echo(f"  brief: {mission_brief.brief_path(ledger.run_dir(run.run_id))}")
+        _echo(f"  first question: {first.question}")
+        _echo(
+            '  progress: awino understand    confirm: awino understand confirm --by <who> --quote "<their words>"'
+        )
+
+
+MISSION_CLASSES = (
+    TaskClass.CODE_CHANGE,
+    TaskClass.REFACTOR,
+    TaskClass.RESEARCH,
+    TaskClass.AUTHORING,
+)
+
+
+def _mission_gates(task_class: TaskClass, intent, no_mission: str) -> list[Gate]:
+    """The mission gates `gate open` adds: brief before plan, explanation before close."""
+    if task_class not in MISSION_CLASSES or no_mission.strip():
+        return []
+    if intent and intent.source == "confirmed" and not intent.workflow.mission_first:
+        return []
+    return [Gate.UNDERSTOOD, Gate.EXPLAINED]
+
+
+def _require_understood(run_id: str) -> None:
+    """Understand before plan: approving a plan needs the confirmed brief."""
+    ledger = _ledger()
+    run = ledger.load(run_id)
+    if str(Gate.UNDERSTOOD) not in run.required:
+        return
+    if any(e.gate == str(Gate.UNDERSTOOD) and e.passed for e in ledger.evidence(run_id)):
+        return
+    _echo("UNDERSTAND_FIRST  the task brief is not confirmed yet, so the plan cannot be approved.")
+    _echo("  Run: awino understand   (shows the next question to ask the human)")
+    raise typer.Exit(2)
 
 
 def _plan_decision(decision: PlanDecision, run_id: str | None, by: str, reason: str) -> None:
     resolved = _resolve_run(run_id)
+    if decision == PlanDecision.APPROVED:
+        _require_understood(resolved)
     try:
         item = _ledger().decide_plan(resolved, decision, by, reason)
     except LedgerError as exc:

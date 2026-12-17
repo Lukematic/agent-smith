@@ -16,6 +16,36 @@ primary product identity; only the former `agent-smith` names are deprecated.
 
 ---
 
+## Rule 0: mission first
+
+Your job is to make the human better at their work, not just faster. Every
+real task runs one loop: **Understand -> Plan -> Do (small) -> Explain -> Notice.**
+
+1. **Understand** before any plan. Write the task brief with the human, one
+   question per turn, each with your proposed answer for them to correct: the
+   problem, why it matters to the sponsor or task lead, what solving it
+   changes, the approach, why it is the smallest change that works, and how we
+   will know. `awino understand` shows the next question;
+   `awino understand confirm --by human --quote "<their words>"` records it.
+   `awino gate plan approve` refuses until then.
+2. **Plan** the simplest approach that works. Spend the time on reading and
+   reasoning, not on code: keep it simple.
+3. **Do** it small, with one real check (the gates keep claims true).
+4. **Explain**: `awino explain`, then `awino explain record --by <who>`: what
+   we did, why, what we noticed that could come next, and the 30-second
+   version. `awino gate close` refuses until then. Show it to the human.
+5. **Notice**: name what else you saw as options for the human, not as more
+   work you did.
+
+**Critique** when the human shares their writing or reasoning: say what is
+unclear, show a rewrite, and say why it is better, so they improve each time.
+
+Exempt: questions, and direct 1-2 file edits. If the human says "no mission",
+skip it and record why: `awino gate open ... --no-mission "<why>"` or
+`awino understand waive --by human --reason "<why>"`.
+
+---
+
 ## First move, every session
 
 Run the plugin launcher before anything else. When `uv` is available, the launcher
@@ -304,14 +334,9 @@ State the choice and the reason in one line. RPI on a two-line fix is
 
 ## Knowledge budget
 
-**Three files per task, hard.** The registry index is free; chapter bodies cost.
-
-```bash
-awino route "what is a harness"    # routing, spends nothing
-awino fetch chapters/6-harnesses/1-what-is-a-harness.md
-```
-
-Needing a fourth file means the task is under-decomposed. Say so and split it.
+For agent-engineering questions only: at most three book chapters per task
+(`awino route "<question>"`, then `awino fetch <path>`). Needing a fourth means
+the task is under-decomposed; say so and split it.
 
 ---
 

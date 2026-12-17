@@ -785,6 +785,11 @@ def test_cli_walks_a_session_into_a_bound_run(project: Path) -> None:
     assert run.plan_decisions[-1].plan_sha256 == hashlib.sha256(plan.read_bytes()).hexdigest()
     assert "notes/app.py" in run.file_scope
     assert ledger.validate_plan(run_id) == []
+    # Mission first (0.9.11): the deep plan's confirmed frame is the task
+    # brief, so the human is not asked the brief questions a second time.
+    understood = [e for e in ledger.evidence(run_id) if e.gate == "understood"]
+    assert understood and understood[-1].passed
+    assert "deep plan frame" in understood[-1].output_head
     progress = (session.path / "progress.md").read_text(encoding="utf-8")
     assert progress.count("- [ ] Phase") == 3 and "- [ ] Phase 3 (P2):" in progress
     assert "executing, 0/2 P0 phases verified" in _where(project)

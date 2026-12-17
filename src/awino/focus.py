@@ -56,6 +56,14 @@ class Focus:
     open_count: int = 0
     mission_question: str = ""
     mission_record: str = ""
+    # The active run's task brief (0.9.11): why and what it changes once
+    # confirmed; otherwise the next question to ask, or ready to confirm.
+    task_why: str = ""
+    task_changes: str = ""
+    brief_next: str = ""
+    brief_heading: str = ""
+    brief_ready: bool = False
+    brief_path: str = ""
 
 
 @dataclass
@@ -114,10 +122,13 @@ def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) 
             record = "awino onboard --confirm"
 
     run_id = run_objective = ""
+    brief: dict = {}
     try:
-        current = Ledger(state_root).inspect_current()
+        ledger = Ledger(state_root)
+        current = ledger.inspect_current()
         if current.status == "active" and current.run is not None:
             run_id, run_objective = current.run.run_id, current.run.objective
+            brief = _brief_focus(ledger, current.run)
     except Exception:
         pass
 
@@ -150,7 +161,33 @@ def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) 
         open_count=open_count,
         mission_question=question,
         mission_record=record,
+        **brief,
     )
+
+
+def _short(text: str, limit: int = 160) -> str:
+    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
+
+
+def _brief_focus(ledger, run) -> dict:
+    """What FOCUS shows about the active run's task brief."""
+    from awino import mission_brief
+
+    if "understood" not in run.required:
+        return {}
+    path = mission_brief.brief_path(ledger.run_dir(run.run_id))
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    confirmed = any(e.gate == "understood" and e.passed for e in ledger.evidence(run.run_id))
+    if confirmed:
+        why = mission_brief.field(text, "Why it matters") or mission_brief.field(text, "Goal")
+        changes = mission_brief.field(text, "What solving it changes") or mission_brief.field(
+            text, "Done when"
+        )
+        return {"task_why": _short(why), "task_changes": _short(changes)}
+    nxt = mission_brief.next_missing(text, mission_brief.BRIEF)
+    if nxt is None:
+        return {"brief_ready": True, "brief_path": str(path)}
+    return {"brief_next": nxt.question, "brief_heading": nxt.heading, "brief_path": str(path)}
 
 
 def block(f: Focus) -> list[str]:
@@ -163,6 +200,14 @@ def block(f: Focus) -> list[str]:
     lines.append(
         f"       plan:    {f'run {f.run_id}: {f.run_objective}' if f.run_id else 'no open run'}"
     )
+    if f.task_why:
+        lines.append(f"       why:     {f.task_why}")
+    if f.task_changes:
+        lines.append(f"       changes: {f.task_changes}")
+    if f.brief_heading:
+        lines.append(f"       brief:   not confirmed; next: {f.brief_heading}")
+    elif f.brief_ready:
+        lines.append("       brief:   complete, waiting for the human to confirm it")
     if f.tracker:
         if f.tracker_note:
             lines.append(f"       tasks:   Seeds {f.tracker_note}")
@@ -220,6 +265,20 @@ def due(text: str, mode: str, f: Focus, state: FocusState) -> Quiz | None:
             "correction",
             "The human just corrected you. Restate in one line what you now understand "
             "they want, then ask them to confirm that is right.",
+        )
+    if f.brief_heading:
+        return Quiz(
+            "understand",
+            f'Task brief before the plan. Ask ONE question: "{f.brief_next}" Offer your '
+            "proposed answer for them to correct, then write their answer under "
+            f"'## {f.brief_heading}' in {f.brief_path}. Do not plan or build yet.",
+        )
+    if f.brief_ready:
+        return Quiz(
+            "understand",
+            f"The task brief is complete ({f.brief_path}). Show it to the human in plain "
+            "words and ask them to confirm or correct it; record their words with: "
+            'awino understand confirm --by human --quote "<their words>"',
         )
     if planning and not f.mission_confirmed and "mission" not in state.asked and f.mission_question:
         return Quiz(

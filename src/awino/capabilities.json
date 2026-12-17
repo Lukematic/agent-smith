@@ -64,6 +64,7 @@
     "cmd:drift",
     "cmd:env",
     "cmd:exam",
+    "cmd:explain record",
     "cmd:fetch",
     "cmd:fix",
     "cmd:floor close",
@@ -149,6 +150,8 @@
     "cmd:step",
     "cmd:think",
     "cmd:tidy",
+    "cmd:understand confirm",
+    "cmd:understand waive",
     "cmd:update",
     "cmd:update-preflight",
     "cmd:validate",
@@ -192,5 +195,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.9.10"
+  "version": "0.9.11"
 }

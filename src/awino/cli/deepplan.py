@@ -375,7 +375,9 @@ def deepplan_go(
             by=by,
             loop="rpi",
             continue_session="",
+            no_mission="",
         )
+    _understood_from_frame(session, by, note)
     _plan_decision(PlanDecision.APPROVED, None, by, note)
     new_run = _resolve_run(None)
     previous = session.data.get("approved_phases") or []
@@ -395,6 +397,24 @@ def deepplan_go(
     _echo("  awino gate close. P1/P2 phases can follow, or stay tracked as seeds.")
     if not (session.data.get("seeds") or {}).get("epic"):
         _echo("SEEDS  track the steps in Seeds with: awino deepplan seeds")
+
+
+def _understood_from_frame(session, by: str, note: str) -> None:
+    """A deep plan already defined the problem with the human: its confirmed
+    frame stage is the task brief, so the mission gate is not asked twice."""
+    from awino.enforce import Gate
+
+    ledger = _ledger()
+    run_id = _resolve_run(None)
+    if str(Gate.UNDERSTOOD) not in ledger.load(run_id).required:
+        return
+    ledger.mission_record(
+        run_id,
+        Gate.UNDERSTOOD,
+        session.read("frame"),
+        by,
+        f"from deep plan frame; approval: {note}",
+    )
 
 
 def _supersede(session, ledger, old, prev_run, new_run, by, previous) -> None:
