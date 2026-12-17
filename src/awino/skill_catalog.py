@@ -431,6 +431,26 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         ),
         # Alone, "brainstorm" means Brain; next to a planning phrase, Deep Plan wins.
         (r"\bbrainstorm\w*\b", _STRONG),
+        # Mission first (0.9.11): understanding and explaining the human's own
+        # work. Measured on the labelled eval before and after.
+        (
+            r"\b(understand|articulate|make sense of)\b.{0,40}\b(task|project|problem|mission|"
+            r"results?|findings|what (i|we)('m| am| are|'re) (doing|working on|solving))\b|"
+            r"\bwhy (am i|are we|do i|do we) (doing|working on|building|solving)\b|"
+            r"\b(the )?(real |actual )?problem (we|i)('re| are| am)? (actually )?solving\b|"
+            r"\bwhat('?s| is) the (real |actual )?problem\b|\bheilmeier\b|"
+            r"\b(bigger|big) picture\b|\b(the )?impact of (this|the|our|my)\b|"
+            r"\bso (that )?(i|we) (can )?understand\b",
+            _STRONG + 6,
+        ),
+        (
+            r"\b(explain|present|pitch|describe|walk)\b.{0,50}\b(manager|boss|task lead|sponsors?|"
+            r"stakeholders?|leadership|non-?technical|audience|program manager)\b|"
+            r"\btell (the|our|a) story\b|\b(30|thirty)[- ]second (version|pitch|summary)\b|"
+            r"\belevator pitch\b|\bget better at (explaining|presenting|articulating)\b|"
+            r"\bwhat (did we do|we did)\b.{0,60}\b(notice\w*|next)\b",
+            _STRONG + 6,
+        ),
     ),
     "awino-deepplan": (
         (

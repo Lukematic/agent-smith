@@ -1,6 +1,6 @@
 ---
 name: awino-brain
-description: Brainstorm a sponsor problem or a new project space with the human, as a first-principles thinking partner. Maps their strengths interests and blindspots, breaks the work into a verifiable chain, then produces a plain-language proposal report plus their own speaker notes. Use for brainstorm, sponsor, proposal, whitepaper, or brain mode requests.
+description: Understand and explain the human's work with them - their current task or a sponsor problem - as a first-principles thinking partner. Frames the problem in plain words and why it matters to the sponsor or task lead, maps options and a verifiable plan, then produces a plain-language report and their own speaker notes. Use for understanding a task, explaining or presenting it to a manager, sponsor or non-technical audience, telling the story of results, brainstorm, proposal, whitepaper, or brain mode requests.
 ---
 
 # A.W.I.N.O. Brain

@@ -229,6 +229,25 @@ def test_seed_17fa_black_box_vip_workflow(tmp_path: Path) -> None:
     assert "PENDING  Approve implementation?" in resumed
     assert f"issue: {issue_id} (linked)" in resumed
     assert_ok(run_cli(project, "gate", "decide", "approve", "--by", "vip-reviewer"))
+    # Mission first (0.9.11): no plan approval before the human confirms the brief.
+    early = run_cli(project, "gate", "plan", "approve", "--by", "vip-reviewer")
+    assert early.returncode == 2 and "UNDERSTAND_FIRST" in early.stdout
+    run_dir = project / ".awino" / "run" / run_id
+    (run_dir / "brief.md").write_text(
+        "# Brief\n\n## Problem\n\nVIP greetings keep stray whitespace around the name today.\n\n"
+        "## Why it matters\n\nThe VIP desk prints these greetings on badges for guests.\n\n"
+        "## What solving it changes\n\nBadges show clean names with no stray spaces at all.\n\n"
+        "## Approach\n\nStrip the name inside greet before formatting the greeting.\n\n"
+        "## Why this is the smallest change\n\nOne line in one function; no new module needed.\n\n"
+        "## How we will know\n\nThe VIP test passes with a padded name as input.\n",
+        encoding="utf-8",
+    )
+    understood = assert_ok(
+        run_cli(
+            project, "understand", "confirm", "--by", "vip-reviewer", "--quote", "yes, that is it"
+        )
+    )
+    assert "UNDERSTOOD" in understood and "badges for guests" in understood
     approval = assert_ok(run_cli(project, "gate", "plan", "approve", "--by", "vip-reviewer"))
     assert "PLAN_APPROVED" in approval and "sha256:" in approval
 
@@ -278,6 +297,15 @@ def test_seed_17fa_black_box_vip_workflow(tmp_path: Path) -> None:
 
     # A COMPLETE terminal state requires the linked Seed to actually be
     # closed, not merely that gate evidence is satisfied.
+    (run_dir / "explanation.md").write_text(
+        "# Explanation\n\n## What we did\n\nStripped the name inside greet before formatting.\n\n"
+        "## Why\n\nBadges printed stray spaces around VIP guest names.\n\n"
+        "## What we noticed\n\nOther greeting helpers may need the same strip.\n\n"
+        "## 30-second version\n\nVIP badges now print clean names without stray spaces.\n",
+        encoding="utf-8",
+    )
+    explained = assert_ok(run_cli(project, "explain", "record", "--by", "vip-reviewer"))
+    assert "EXPLAINED" in explained
     premature_close = run_cli(project, "gate", "close")
     assert premature_close.returncode == 1
     assert "SEED_NOT_CLOSED" in premature_close.stdout
@@ -301,7 +329,8 @@ def test_seed_17fa_black_box_vip_workflow(tmp_path: Path) -> None:
     assert "tested=ok/executed" in work_closed
 
     closed = assert_ok(run_cli(project, "gate", "close"))
-    assert "COMPLETE  5 gate(s) satisfied" in closed
+    # 5 gates plus understood and explained (mission first, 0.9.11).
+    assert "COMPLETE  7 gate(s) satisfied" in closed
 
     stale = assert_ok(run_cli(project, "resume"))
     assert f"RUN {run_id}  status=stale" in stale

@@ -84,6 +84,9 @@ class WorkflowPolicy:
     """Project-specific workflow rules, including mechanically enforceable ones."""
 
     one_task_per_session: bool = True
+    # Mission first (0.9.11): code-change, refactor, research and authoring
+    # runs carry the `understood` and `explained` gates. Off only by choice.
+    mission_first: bool = True
     # Displayed at SessionStart (project_guard.py) and enforced by 'awino ask',
     # which refuses a planning question this session already asked/answered.
     # A value here alone is documentation; the enforcement is that command.

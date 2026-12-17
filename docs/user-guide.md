@@ -673,6 +673,31 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.9.11 every real task starts with understanding and ends with an
+explanation (mission first):
+
+- **Brief before plan.** Code-change, refactor, research and authoring runs
+  carry an `understood` gate. The agent asks one question per turn, each with
+  a proposed answer for you to correct: the problem, why it matters to the
+  sponsor or task lead, what solving it changes, the approach, why it is the
+  smallest change, and how we will know. `awino understand` shows the next
+  question; `awino understand confirm --by human --quote "<your words>"`
+  records your confirmation. `awino gate plan approve` refuses until then.
+- **The why stays in front.** Once the brief is confirmed, FOCUS shows the
+  task's why and what it changes before every reply.
+- **Explain before close.** The `explained` gate needs what we did, why, what
+  we noticed that could come next, and a 30-second version:
+  `awino explain`, then `awino explain record --by <who>`.
+- **Neither can be faked.** `gate record --attest` refuses both gates.
+- **Skip it when it is ceremony.** Questions and bug fixes do not carry it.
+  Say "no mission": `awino gate open ... --no-mission "<why>"` or
+  `awino understand waive --by human --reason "<why>"`. A confirmed project
+  can turn it off with workflow policy `mission_first: false`.
+- **Deep plans count.** `awino deepplan go` uses the deep plan's confirmed
+  frame as the brief, so you are not asked twice.
+- **Understanding requests route to Brain** ("help me understand my task",
+  "explain this to my manager", "tell the story of these results").
+
 Since 0.9.10 hooks are fast, measured on Windows against 0.9.9 (best of 5):
 
 - **Hooks skip the CLI.** The launcher syncs the locked environment once per
@@ -716,6 +741,7 @@ Expect the controller to:
 | Modes missing | Run `awino mode-status`, `awino install-mode`, then reload the editor. |
 | Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
 | A request routes to the wrong skill, or to none when it needs one | Add it to your labelled eval, run `awino reflect --labels`, and change intent phrases only if the holdout score improves. |
+| `UNDERSTAND_FIRST` on plan approve | Run `awino understand`, answer the brief with the agent, then `awino understand confirm --by human --quote "<your words>"`. Or skip it with `awino understand waive`. |
 | Hooks feel slow | Time one: `Measure-Command { '{}' \| awino hook prompt }`. Over a second means the fast path is off: check `.venv/.awino-synced` exists in the plugin folder, or run `awino update`. |
 | `awino buddy` lists many `DOCS_COVERAGE` lines | Update to 0.9.10; earlier versions checked your project's `docs/` for A.W.I.N.O.'s own commands. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |

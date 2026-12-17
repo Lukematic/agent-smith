@@ -64,6 +64,10 @@ class Gate(StrEnum):
     TESTS_NOT_WEAKENED = "tests_not_weakened"
     SCOPE_RESPECTED = "scope_respected"
     LESSON_RECORDED = "lesson_recorded"
+    # Mission first (0.9.11): the task brief is confirmed before the plan, and
+    # the result is explained before close. Added by `gate open` policy.
+    UNDERSTOOD = "understood"
+    EXPLAINED = "explained"
 
 
 class TaskClass(StrEnum):
@@ -883,6 +887,11 @@ class Ledger:
                 raise LedgerError(f"PLAN_INVALID: {'; '.join(plan_problems)}")
         if run.schema_version >= 2 and run.plan_path is not None and gate == Gate.PLANNED:
             raise LedgerError("planned evidence must be created by approve_plan")
+        if gate in (Gate.UNDERSTOOD, Gate.EXPLAINED):
+            command = (
+                "awino understand confirm" if gate == Gate.UNDERSTOOD else "awino explain record"
+            )
+            raise LedgerError(f"{gate} evidence must be created by {command}, never attested")
         lowered = note.lower()
         hit = next((term for term in ESCAPE_HATCH_TERMS if term in lowered), None)
         if hit is not None:
@@ -900,6 +909,52 @@ class Ledger:
             command=f"ATTEST {note}",
             exit_code=0,
             output_hash=hashlib.sha256(note.encode("utf-8")).hexdigest()[:12],
+            output_head=note[:OUTPUT_KEEP_CHARS],
+            duration_ms=0,
+            recorded_at=datetime.now(UTC).isoformat(),
+            attempt=len(prior) + 1,
+        )
+        self.append(run_id, item)
+        return item
+
+    def mission_record(
+        self, run_id: str, gate: Gate, document: str, by: str, note: str
+    ) -> Evidence:
+        """Store a brief or explanation and satisfy its gate.
+
+        Only `awino understand confirm` / `waive` and `awino explain record`
+        call this. The document is copied into the run directory, so the
+        evidence points at exactly what was confirmed. ``understood`` comes
+        before plan approval, so it skips the plan-validity check.
+        """
+        from awino import mission_brief
+
+        if gate not in (Gate.UNDERSTOOD, Gate.EXPLAINED):
+            raise LedgerError(f"{gate} is not a mission gate")
+        run = self.load(run_id)
+        if str(gate) not in run.required:
+            raise LedgerError(f"run {run_id} does not require {gate}")
+        if gate == Gate.EXPLAINED and run.plan_path is not None:
+            plan_problems = self.validate_plan(run_id)
+            if plan_problems:
+                raise LedgerError(f"PLAN_INVALID: {'; '.join(plan_problems)}")
+        if not by.strip():
+            raise LedgerError("say who confirmed it with --by")
+        run_dir = self.run_dir(run_id)
+        path = (
+            mission_brief.brief_path(run_dir)
+            if gate == Gate.UNDERSTOOD
+            else mission_brief.explanation_path(run_dir)
+        )
+        if document:
+            path.write_text(document, encoding="utf-8")
+        digest = hashlib.sha256(document.encode("utf-8")).hexdigest()[:12]
+        prior = [e for e in self.evidence(run_id) if e.gate == str(gate)]
+        item = Evidence(
+            gate=str(gate),
+            command=f"{str(gate).upper()} by={by} sha={digest}",
+            exit_code=0,
+            output_hash=digest,
             output_head=note[:OUTPUT_KEEP_CHARS],
             duration_ms=0,
             recorded_at=datetime.now(UTC).isoformat(),

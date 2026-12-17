@@ -124,7 +124,17 @@ def _open_refactor_run(project: Path, objective: str, scope: str) -> str:
     plan = project / "plan.md"
     plan.write_text("# Plan\n", encoding="utf-8")
     opened = run_cli(
-        project, "gate", "open", "refactor", objective, "--scope", scope, "--plan", str(plan)
+        project,
+        "gate",
+        "open",
+        "refactor",
+        objective,
+        "--scope",
+        scope,
+        "--plan",
+        str(plan),
+        "--no-mission",
+        "tests the review gate; the brief is covered in test_mission_first.py",
     )
     assert opened.returncode == 0, opened.stdout + opened.stderr
     _setup_toy_venv(project)
@@ -307,6 +317,8 @@ def test_gate_review_by_the_same_actor_who_opened_the_run_is_refused_end_to_end(
         str(plan),
         "--by",
         "claude-session-a",
+        "--no-mission",
+        "tests the review gate; the brief is covered in test_mission_first.py",
     )
     assert opened.returncode == 0, opened.stdout + opened.stderr
     run_id = opened.stdout.splitlines()[0].split()[1]
