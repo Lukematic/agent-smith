@@ -435,7 +435,9 @@ def is_noop_command(command: str) -> bool:
     (``pytest || true``, ``pytest; exit 0``).
     """
     pieces = re.split(r"(&&|\|\||;|\n)", command)
-    parts = [(op, part.strip()) for op, part in zip(["&&", *pieces[1::2]], pieces[0::2], strict=True)]
+    parts = [
+        (op, part.strip()) for op, part in zip(["&&", *pieces[1::2]], pieces[0::2], strict=True)
+    ]
     parts = [(op, part) for op, part in parts if part]
     if not parts:
         return True

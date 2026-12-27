@@ -7,7 +7,6 @@ no human-confirmed rules.
 
 from __future__ import annotations
 
-import json
 import re
 import shlex
 import subprocess
@@ -63,9 +62,7 @@ def project_context(intent: Any) -> str:
     return "\n".join(lines)
 
 
-def pre_tool_decision(
-    intent: Any | None, payload: dict, project: Path, state: Path
-) -> dict | None:
+def pre_tool_decision(intent: Any | None, payload: dict, project: Path, state: Path) -> dict | None:
     """A PreToolUse deny envelope, or None to let the call through.
 
     ``state`` is the project's ledger root (``Workspace.state_root``). The

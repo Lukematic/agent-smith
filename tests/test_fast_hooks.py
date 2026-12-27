@@ -273,7 +273,9 @@ def test_idle_pre_tool_hook_does_not_start_python(tmp_path: Path) -> None:
     (project / ".awino" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
     _fake_venv(plugin)
     active = _launch(plugin, env, "hook", "pre-tool")
-    assert active.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), active.stdout + active.stderr
+    assert active.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), (
+        active.stdout + active.stderr
+    )
 
 
 @needs_sh
@@ -284,4 +286,6 @@ def test_idle_pre_tool_hook_still_runs_for_a_legacy_smith_project(tmp_path: Path
     (project / ".smith" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
     _fake_venv(plugin)
     result = _launch(plugin, env, "hook", "pre-tool")
-    assert result.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), result.stdout + result.stderr
+    assert result.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), (
+        result.stdout + result.stderr
+    )

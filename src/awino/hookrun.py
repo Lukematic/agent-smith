@@ -253,9 +253,9 @@ def _run(event: str) -> int:
         ):
             routed = {**routed, "quiz": None}
         # Proof first: a due question must not use up the one block per turn.
-        verdict = stop_guard.unfinished(
-            payload, workspace.state_root, blocks
-        ) or stop_guard.decide(payload, routed, blocks)
+        verdict = stop_guard.unfinished(payload, workspace.state_root, blocks) or stop_guard.decide(
+            payload, routed, blocks
+        )
         if verdict:
             _echo(json.dumps(verdict))
         return 0

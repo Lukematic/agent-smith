@@ -123,6 +123,17 @@ Format, for reference:
 [A.W.I.N.O. | mode: <mode> | loop: <direct|floor|ralph|graph|rpi|delegate> | run: <id|none> | knowledge: <n>/3 | stance: <advisor|first-principles|steel-man|devils-advocate|socratic-inquiry|assumption-audit>]
 ```
 
+## Failure Modes
+
+| Mode | Guard |
+| --- | --- |
+| `PREMATURE_COMPLETION` | `awino gate close` gates every completion claim |
+| `UNVERIFIED_TRUST` | subagent claims re-run by you |
+| `CEREMONY_OVERKILL` | no plan, run or extra skill for trivial work |
+| `THREE_STRIKES` | stop at three failures on one gate and escalate |
+
+The full list is in the reference (book: chapters/11-agent-readiness/2-failure-modes.md).
+
 ## Completion
 
 A conversation is complete when the human has what they needed. Tracked work is complete

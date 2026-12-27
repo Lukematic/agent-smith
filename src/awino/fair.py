@@ -58,6 +58,7 @@ EXEMPT: dict[str, str] = {
     "backups": "timestamped update snapshots, generated and gitignored",
     "archive": "archived state from tidy runs and cutovers",
     "site-packages": "vendored dependencies",
+    "_vendor": "third-party source, documented by its own top-level README",
 }
 
 # What each known directory is for. Seed knowledge so generated stubs are useful

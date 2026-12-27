@@ -84,7 +84,7 @@ def test_hooks_run_with_no_packages_installed(project: Path, event: str) -> None
 def test_the_launcher_never_waits_on_uv_for_a_hook(project: Path, tmp_path: Path) -> None:
     fake = tmp_path / "bin"
     fake.mkdir()
-    (fake / "uv").write_bytes(b"#!/bin/sh\necho called >> \"$UV_LOG\"\nsleep 30\nexit 2\n")
+    (fake / "uv").write_bytes(b'#!/bin/sh\necho called >> "$UV_LOG"\nsleep 30\nexit 2\n')
     (fake / "uv").chmod(0o755)
     (fake / "python3").symlink_to(sys.executable)
     log = tmp_path / "uv.log"

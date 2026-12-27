@@ -457,7 +457,10 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         ),
         # Alone, "brainstorm" means Brain; next to a planning phrase, Deep Plan wins.
         # Typed fast it comes out "brainstrom", "brain storm" or "brain nic".
-        (r"\bbr(ai|ia)n[\s-]?(st?[ro]{1,2}m|storm|strom|nic|dump)\w*\b|\bbounce (an |some )?ideas?\b", _STRONG),
+        (
+            r"\bbr(ai|ia)n[\s-]?(st?[ro]{1,2}m|storm|strom|nic|dump)\w*\b|\bbounce (an |some )?ideas?\b",
+            _STRONG,
+        ),
         # Stuck, unclear or tangled: understanding is the work.
         (
             r"\bsimplif\w*\b.{0,30}\b(problem|this|it)\b|"

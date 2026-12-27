@@ -114,7 +114,9 @@ def facts(
         store = KnowledgeStore(paths, accounting_key=accounting_key_for(state_root))
         k_count = store.opened
 
-    return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag, plan_skill)
+    return HeaderFacts(
+        mode, loop, run_id, k_count, current, skill, alts, question, detected_flag, plan_skill
+    )
 
 
 # Requests at or under this many words that tie with no intent phrase are
