@@ -90,7 +90,7 @@ class SkillCatalog:
         return None
 
     def recommend(self, request: str) -> Recommendation | None:
-        words = _tokens(request)
+        words = _tokens(_DECLINED.sub(" ", request))
         if not words:
             return None
         preferred = clear_intent(request, set(self._skills)) or _intent_skill(words)
@@ -242,6 +242,7 @@ def _tokens(value: str) -> set[str]:
 # the raw request first. A strong phrase (10) settles it unless another
 # skill's strong phrase also fires; a weak one (4) only tips the balance.
 _STRONG, _WEAK = 10, 4
+STRONG_INTENT = _STRONG  # below this a phrase only tips a balance, it settles nothing
 _ERRORISH = r"\w+(error|exception)|traceback|stack ?trace|segfault|crash(es|ed|ing)?"
 INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     "awino-debug": (
@@ -362,7 +363,7 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         (
             r"\b(update yourself|update awino|upgrade (yourself|awino)|refresh (your|the) knowledge|"
             r"self[- ]update|are you up to date|latest version of awino|update the knowledge|"
-            r"(upgrade|update) (the|this|our) plugin|newest version|check (for )?updates?|"
+            r"(upgrade|update) (the|this|our) plugin|newest version|check for (\w+ )?updates?\s*$|"
             r"is there an update|any updates)\b",
             _STRONG,
         ),
@@ -385,9 +386,17 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
         ),
     ),
     "awino-visualize": (
+        # Asking for a picture, not mentioning one: "the plot looks wrong" and
+        # "whats in the deck folder" are not requests to draw anything.
         (
-            r"\b(diagram|chart|graph|plot|visuali[sz]\w*|dashboard|schematic|flowchart|"
-            r"slide deck|slides|deck|infographic|mermaid|draw (me )?(a|an|the) |sketch (me )?(a|the) flow)\b",
+            r"\b(draw|make|create|build|design|generate|sketch|show|give|need|want|prepare|"
+            r"produce|add|put together|turn (this|it|these|that|my|the \w+)|convert|improve|audit|review)\b.{0,40}"
+            r"\b(dia?grams?|daigrams?|charts?|graphs?|plots?|visuali[sz]ations?|dashboards?|schematics?|"
+            r"flow ?charts?|slides?|slide decks?|decks?|infographics?|mermaid|picture|image)\b|"
+            r"^\s*(a |an )?(diagram|chart|graph|plot|flowchart|schematic|infographic) (of|for|showing)\b|"
+            r"^\s*(please |can you )?(plot|chart|graph|diagram) \w+|"
+            r"\b(draw|sketch) (me |out )?(a|an|the|this|it|how)\b|"
+            r"\bvisu?a?li[sz]e\b",
             _STRONG,
         ),
     ),
@@ -447,7 +456,16 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             _STRONG + 6,
         ),
         # Alone, "brainstorm" means Brain; next to a planning phrase, Deep Plan wins.
-        (r"\bbrainstorm\w*\b", _STRONG),
+        # Typed fast it comes out "brainstrom", "brain storm" or "brain nic".
+        (r"\bbr(ai|ia)n[\s-]?(st?[ro]{1,2}m|storm|strom|nic|dump)\w*\b|\bbounce (an |some )?ideas?\b", _STRONG),
+        # Stuck, unclear or tangled: understanding is the work.
+        (
+            r"\bsimplif\w*\b.{0,30}\b(problem|this|it)\b|"
+            r"\b(don'?t|dont|not) (really |even |quite )?(know|sure|understand|get)\b.{0,20}\bproblem\b|"
+            r"\bhelp me (think|understand|make sense)\b|\bi'?m (so )?(stuck|lost|confused)\b(?! on (this|the|an?) \w*(error|exception|bug|test))|"
+            r"\bunderstand(ing)? the problem\b",
+            _STRONG + 9,
+        ),
         # Mission first (0.9.11): understanding and explaining the human's own
         # work. Measured on the labelled eval before and after.
         (
@@ -492,9 +510,19 @@ _INTENT_RE = {
 }
 
 
+# "we don't need to visualize anything": naming a thing to decline it.
+_DECLINED = re.compile(
+    r"\b(no need (to|for)|(don'?t|dont|do not|didn'?t) (need|want)( to)?|"
+    r"(don'?t|dont|do not|stop|without|instead of|skip)( the)? "
+    r"(\w+ing|make|draw|create|build|add|show))\b[^,.;!?\n]*?"
+    r"\b(visuali[sz]\w*|diagrams?|charts?|graphs?|plots?|dashboards?|slides?|decks?|pictures?|images?)\b",
+    re.I,
+)
+
+
 def intent_scores(request: str) -> dict[str, int]:
     """Phrase scores per canonical skill for a raw request (nonzero only)."""
-    text = request or ""
+    text = _DECLINED.sub(" ", request or "")
     scores: dict[str, int] = {}
     for skill, phrases in _INTENT_RE.items():
         score = sum(weight for pattern, weight in phrases if pattern.search(text))
@@ -525,11 +553,8 @@ def _intent_skill(words: set[str]) -> str | None:
     concrete_failure = {"bug", "error", "exception", "fail", "failure", "pytest"}
     vague_agent = {"agent", "misbehav", "behav", "badly", "keep", "ignor", "wrong"}
     presentation = {
-        "present",
         "presentation",
         "slide",
-        "deck",
-        "talk",
         "pitch",
         "persuad",
         "persuas",

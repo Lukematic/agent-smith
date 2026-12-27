@@ -228,7 +228,7 @@ def test_waiving_the_brief_after_opening_is_recorded(tmp_path: Path) -> None:
 
 def _prompt_hook(project: Path, prompt: str) -> str:
     result = subprocess.run(
-        [sys.executable, "-m", "awino.hookrun", "prompt"],
+        [sys.executable, str(ROOT / "bin" / "awino_hook.py"), "prompt"],
         cwd=project,
         input=json.dumps({"session_id": "s1", "prompt": prompt}),
         capture_output=True,

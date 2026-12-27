@@ -43,7 +43,7 @@ def _awino(project: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def _stop(project: Path, transcript: Path) -> str:
     payload = {"session_id": "s1", "transcript_path": str(transcript)}
     result = subprocess.run(
-        [sys.executable, "-m", "awino.hookrun", "stop"],
+        [sys.executable, str(ROOT / "bin" / "awino_hook.py"), "stop"],
         cwd=project,
         input=json.dumps(payload),
         env={**os.environ, "PYTHONPATH": str(ROOT / "src"), "AWINO_PROJECT": str(project)},

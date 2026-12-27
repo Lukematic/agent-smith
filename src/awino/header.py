@@ -6,7 +6,7 @@ the line verbatim; it never fills the placeholders itself.
 
     [A.W.I.N.O. | mode: <m> | loop: <l> | run: <r> | knowledge: <n>/3 | stance: <s>]
 
-with ``| skill: <name>`` appended when a skill is routed.
+with ``| skill: <name>`` appended when the open run recorded one as loaded.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from awino import stance
-from awino.skill_catalog import SkillCatalog, intent_scores, mode_for_skill
+from awino.skill_catalog import STRONG_INTENT, SkillCatalog, intent_scores, mode_for_skill
 
 BEGIN = "Begin your reply with this exact line: "
 
@@ -57,6 +57,8 @@ class HeaderFacts:
     alternatives: tuple[str, ...] = ()
     question: str | None = None
     detected_stance: bool = False
+    # A skill the open run's ledger says was loaded; ``skill`` is only a hint.
+    loaded: str | None = None
 
 
 def facts(
@@ -112,7 +114,7 @@ def facts(
         store = KnowledgeStore(paths, accounting_key=accounting_key_for(state_root))
         k_count = store.opened
 
-    return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag)
+    return HeaderFacts(mode, loop, run_id, k_count, current, skill, alts, question, detected_flag, plan_skill)
 
 
 # Requests at or under this many words that tie with no intent phrase are
@@ -144,6 +146,8 @@ def _route(
     overlap with skill descriptions alone routes nothing - measured on real
     requests in 0.9.9, it forced a wrong skill in 34 of 44."""
     scores = dict(intent_scores(text))
+    if scores and max(scores.values()) < STRONG_INTENT:
+        scores = {}
     if not scores:
         rec = catalog.recommend(text)
         if rec is not None and rec.score == 100:
@@ -162,17 +166,8 @@ def _route(
     return "ask", plan_skill, alts, f"This could be {', '.join(alts)}. Which fits?"
 
 
-def _phrase_backed(text: str, skill: str, catalog: SkillCatalog) -> bool:
-    """Whether more than a shared name word routed `text` to `skill`: one of
-    the skill's intent phrases fired, or the concrete-intent override did."""
-    if intent_scores(text).get(skill):
-        return True
-    rec = catalog.recommend(text)
-    return rec is not None and rec.score == 100 and rec.skill.name == skill
-
-
 def line(f: HeaderFacts) -> str:
-    tail = f" | skill: {f.skill}" if f.skill else ""
+    tail = f" | skill: {f.loaded}" if f.loaded else ""
     return (
         f"[A.W.I.N.O. | mode: {f.mode} | loop: {f.loop} | run: {f.run} | "
         f"knowledge: {f.knowledge}/3 | stance: {f.stance}{tail}]"
@@ -190,28 +185,26 @@ def render(
     return line(facts(state_root, project_root, prompt=prompt, catalog=catalog, plan_id=plan_id))
 
 
+# The keyword router reads words, not situations: through 0.9.13 it was told to
+# be obeyed "or say why not", so replies opened with "no visualize skill needed".
+# The model judges the situation; keywords are at most a quiet hint.
+SITUATION = (
+    "Read the situation first; the human may ramble or mistype, so go by what they mean. "
+    "A messy problem, idea or confusion: understand before solving. Say the problem back in "
+    "plain words, simplify it, break it into two to four parts, and ask the one question that "
+    "matters most (awino:awino-brain helps); no plan or code yet. A clear task: do it, loading "
+    "the one awino skill that truly fits, if any. A quick question: just answer. "
+    "Choose silently: never mention skills, modes or routing you did not use."
+)
+
+
 def guidance(f: HeaderFacts) -> list[str]:
-    """The header instruction plus one line each on what mode and stance mean."""
-    out = [BEGIN + line(f)]
-    if f.mode == "ask":
-        out.append(
-            f"mode ask: routing tied between {', '.join(f.alternatives)}. Pick the best fit, "
-            "name it in one line, then load it with the Skill tool and follow it. Ask the "
-            "human which one only if none of them fits."
-        )
-    elif f.alternatives:
-        names = ", ".join(a.removeprefix("awino-") for a in f.alternatives)
-        out.append(
-            f"mode {f.mode}: load the best fit of awino:{names.replace(', ', ', awino:')}"
-            " and say which."
-        )
-    elif f.skill:
-        out.append(
-            f"mode {f.mode}: load skill awino:{f.skill} with the Skill tool and follow it, "
-            "or say in one line why it does not apply (a skipped skill is logged)."
-        )
-    else:
-        out.append("mode direct: no skill routed; answer directly.")
+    """The header instruction, how to read the situation, and the stance."""
+    out = [BEGIN + line(f), SITUATION]
+    hinted = (f.skill,) if f.skill else f.alternatives
+    if hinted:
+        names = " or ".join(f"awino:{n}" if n.startswith("awino-") else n for n in hinted)
+        out.append(f"Keyword hint, ignore it silently if it does not fit: {names}.")
     rules = stance.Stance.by_name(f.stance).rules.splitlines()
     out.append(f"stance {f.stance}: {' '.join(r.strip() for r in rules)}")
     return out

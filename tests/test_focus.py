@@ -59,7 +59,7 @@ def test_block_shows_mission_plan_and_tasks_by_priority(project: Path) -> None:
     assert "mission: Explain which agent runs learn best (not confirmed)" in text
     assert "now:     s-1 P0 load the runs" in text
     assert "next:    s-2 P1 plot the traces; s-3 P2 write the story  (3 open)" in text
-    assert "Serve the mission" in text
+    assert "without announcing it" in text
     assert len(focus.block(f)) <= 7
 
 
@@ -184,15 +184,16 @@ def test_question_detection(blocks: list[dict], asked: bool) -> None:
     assert (stop_guard.question_asked(blocks) is not None) is asked
 
 
-def test_stop_blocks_once_when_a_due_question_was_not_asked() -> None:
+def test_stop_blocks_once_when_the_brief_question_was_not_asked() -> None:
+    waiting = {**_routed(), "quiz": {"trigger": "understand", "instruction": "Ask it."}}
     silent = [{"type": "text", "text": "Plan written. Starting now."}]
-    verdict = stop_guard.decide({"session_id": "s1"}, _routed(), silent)
-    assert verdict and verdict["decision"] == "block" and "trigger: plan" in verdict["reason"]
+    verdict = stop_guard.decide({"session_id": "s1"}, waiting, silent)
+    assert verdict and verdict["decision"] == "block" and "trigger: understand" in verdict["reason"]
     assert (
-        stop_guard.decide({"session_id": "s1", "stop_hook_active": True}, _routed(), silent) is None
+        stop_guard.decide({"session_id": "s1", "stop_hook_active": True}, waiting, silent) is None
     )
     asked = [{"type": "text", "text": "Plan written. Is the goal to rank runs by learning?"}]
-    assert stop_guard.decide({"session_id": "s1"}, _routed(), asked) is None
+    assert stop_guard.decide({"session_id": "s1"}, waiting, asked) is None
 
 
 def test_skill_check_still_comes_first() -> None:
@@ -229,7 +230,7 @@ def _transcript(path: Path, prompt: str, *blocks: dict) -> Path:
 
 def test_simulated_session_keeps_the_human_in_the_loop(project: Path, tmp_path: Path) -> None:
     """Planning turn with no mission: FOCUS shows, the mission question is due,
-    a reply that skips it is sent back once, a reply that asks it is recorded;
+    a reply that skips it is not interrupted, a reply that asks it is recorded;
     a correction on the next turn is logged and demands a confirm question."""
     sid = "sim-1"
     first = _hook(
@@ -246,8 +247,7 @@ def test_simulated_session_keeps_the_human_in_the_loop(project: Path, tmp_path: 
         tmp_path / "t1.jsonl", "plan", skill, {"type": "text", "text": "Plan drafted."}
     )
     blocked = _hook("stop", {"session_id": sid, "transcript_path": str(silent)}, project)
-    assert json.loads(blocked.stdout)["decision"] == "block"
-    assert "trigger: mission" in blocked.stdout
+    assert blocked.stdout == ""  # guidance since 0.10.0: the conversation is not interrupted
 
     asked = _transcript(
         tmp_path / "t2.jsonl",

@@ -637,15 +637,15 @@ def clean() -> None:
 
 @app.command()
 def hook(event: str = typer.Argument("session-start", help="Hook event adapter")) -> None:
-    """Inject confirmed project memory and enforce project workflow guardrails.
+    """Run one host hook and print its single reply.
 
     The body runs inside the hook recursion guard: a hook that triggers its
     own event — directly, or through a child process the host fires another
     hook for — is refused instead of recursing.
     """
-    from awino import hookrun
+    from awino import hookguard
 
-    code = hookrun.run(event)
+    code = hookguard.fire(event)
     if code:
         raise typer.Exit(code)
 

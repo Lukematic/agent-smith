@@ -152,7 +152,6 @@ def test_plugin_uses_official_root_and_never_initializes_project_state() -> None
 
     assert "${PLUGIN_ROOT}" not in combined
     assert "${CLAUDE_PLUGIN_ROOT}" in combined
-    assert "project-bootstrap" in combined
     assert "sd init" not in combined
     assert "pip install" not in combined
     assert "uv tool install" not in combined
@@ -163,7 +162,9 @@ def test_plugin_registers_project_memory_and_guard_hooks() -> None:
     assert "SessionStart" in hooks
     assert "UserPromptSubmit" in hooks
     assert "PreToolUse" in hooks
-    assert hooks["PreToolUse"][0]["matcher"] == "Bash|Edit|Write|MultiEdit"
+    assert hooks["PreToolUse"][0]["matcher"] == "Bash|Edit|Write|MultiEdit|NotebookEdit"
+    assert "Stop" in hooks
+    assert "PreCompact" not in hooks  # its output never reaches the model
 
 
 def test_every_hook_uses_the_plugin_relative_launcher() -> None:

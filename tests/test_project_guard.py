@@ -59,7 +59,8 @@ def test_context_injects_confirmed_project_memory() -> None:
 
 def test_branch_guard_blocks_wrong_name(tmp_path: Path) -> None:
     project = git_repo(tmp_path)
-    result = pre_tool_decision(intent(), payload("git switch -c quick-fix"), project)
+    command = payload("git switch -c quick-fix")
+    result = pre_tool_decision(intent(), command, project, project / ".awino")
     assert result is not None
     assert "does not match" in result["hookSpecificOutput"]["permissionDecisionReason"]
 
@@ -67,7 +68,10 @@ def test_branch_guard_blocks_wrong_name(tmp_path: Path) -> None:
 def test_branch_guard_allows_matching_name_from_base(tmp_path: Path) -> None:
     project = git_repo(tmp_path)
     result = pre_tool_decision(
-        intent(), payload("git switch -c bugfix/TREAD-1512-county-fix develop"), project
+        intent(),
+        payload("git switch -c bugfix/TREAD-1512-county-fix develop"),
+        project,
+        project / ".awino",
     )
     assert result is None
 
@@ -82,7 +86,8 @@ def test_commit_guard_requires_changelog(tmp_path: Path) -> None:
     )
     (project / "code.py").write_text("x = 1\n", encoding="utf-8")
     subprocess.run(["git", "add", "code.py"], cwd=project, check=True)
-    result = pre_tool_decision(intent(), payload('git commit -m "fix"'), project)
+    command = payload('git commit -m "fix"')
+    result = pre_tool_decision(intent(), command, project, project / ".awino")
     assert result is not None
     assert "CHANGELOG.md" in result["hookSpecificOutput"]["permissionDecisionReason"]
 
@@ -104,14 +109,19 @@ def test_bugfix_guard_denies_ordinary_production_edits_until_authorized(tmp_path
     production = tmp_path / "src" / "app.py"
 
     for tool in ("Edit", "Write", "MultiEdit"):
-        result = pre_tool_decision(intent(), edit_payload(tool, production), tmp_path)
+        result = pre_tool_decision(
+            intent(), edit_payload(tool, production), tmp_path, tmp_path / ".awino"
+        )
         assert result is not None
         assert (
             "awino debug authorize-fix" in result["hookSpecificOutput"]["permissionDecisionReason"]
         )
 
     ledger.append_artifact(run.run_id, "debug.authorization", "reviewer", {"authorized": True})
-    assert pre_tool_decision(intent(), edit_payload("Edit", production), tmp_path) is None
+    assert (
+        pre_tool_decision(intent(), edit_payload("Edit", production), tmp_path, tmp_path / ".awino")
+        is None
+    )
 
 
 def test_bugfix_guard_allows_test_evidence_edits_before_authorization(tmp_path: Path) -> None:
@@ -120,21 +130,10 @@ def test_bugfix_guard_allows_test_evidence_edits_before_authorization(tmp_path: 
 
     assert (
         pre_tool_decision(
-            intent(), edit_payload("Write", tmp_path / "tests" / "test_app.py"), tmp_path
+            intent(),
+            edit_payload("Write", tmp_path / "tests" / "test_app.py"),
+            tmp_path,
+            tmp_path / ".awino",
         )
         is None
     )
-
-
-def test_bugfix_guard_uses_nested_install_state_root(tmp_path: Path) -> None:
-    awino_home = tmp_path / ".awino"
-    awino_home.mkdir()
-    (awino_home / "plugin.json").write_text("{}\n", encoding="utf-8")
-    ledger = Ledger(awino_home / "state")
-    ledger.open(TaskClass.BUGFIX, "fix", file_scope=["src/app.py"])
-
-    result = pre_tool_decision(
-        intent(), edit_payload("Edit", tmp_path / "src" / "app.py"), tmp_path
-    )
-
-    assert result is not None

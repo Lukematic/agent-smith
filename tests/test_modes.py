@@ -280,7 +280,7 @@ class TestReadmeMatchesGeneratedModes:
         found = [name for name in stale if name in readme]
         assert not found, f"README still contains renamed-away mode names: {found}"
 
-    @pytest.mark.parametrize("relative_path", ["agents/awino.md", "AWINO.md", "README.md"])
+    @pytest.mark.parametrize("relative_path", ["AWINO.md", "README.md"])
     def test_primary_flow_contract_is_documented(self, relative_path: str) -> None:
         root = Path(__file__).resolve().parents[1]
         text = (root / relative_path).read_text(encoding="utf-8")

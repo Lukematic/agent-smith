@@ -21,6 +21,10 @@ all use the clone's locked environment while treating the current directory as
 the target project. The wrapper does not copy the installation or create a
 target-project Python environment.
 
+`awino hook <event>` is what `hooks/hooks.json` calls. It runs `awino_hook.py` from
+source on the venv Python or any Python 3.11+, never syncs or downloads, and reports
+`AWINO DEGRADED` instead of failing silently.
+
 ## Format
 
 POSIX shell and Windows command scripts.

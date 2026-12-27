@@ -78,10 +78,12 @@ def test_shortlist_puts_canonical_skills_first() -> None:
     assert header._shortlist(alts) == ("awino-consult", "awino-rpi", "awino-brain")
 
 
-def test_ask_guidance_makes_the_model_choose() -> None:
+def test_guidance_leaves_the_choice_to_the_model_and_keeps_it_quiet() -> None:
     facts = header.HeaderFacts(
         "ask", "direct", "none", 0, "advisor", None, ("awino-rpi", "awino-deepplan"), "q", False
     )
     text = "\n".join(header.guidance(facts))
-    assert "Pick the best fit" in text
-    assert "Skill tool" in text
+    assert "ignore it silently if it does not fit: awino:awino-rpi or awino:awino-deepplan" in text
+    assert "never mention skills, modes or routing you did not use" in text
+    # 0.9.13 told the model to say why a skill did not apply, so it did, every turn.
+    assert "why it does not apply" not in text

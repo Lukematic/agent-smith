@@ -1,15 +1,13 @@
 ---
 name: awino-brain
-description: Understand and explain the human's work with them - their current task or a sponsor problem - as a first-principles thinking partner. Frames the problem in plain words and why it matters to the sponsor or task lead, maps options and a verifiable plan, then produces a plain-language report and their own speaker notes. Use for understanding a task, explaining or presenting it to a manager, sponsor or non-technical audience, telling the story of results, brainstorm, proposal, whitepaper, or brain mode requests.
+description: Think a problem through with the human. Use when they brainstorm, are stuck or confused, have a messy or unclear problem or a raw idea about their work, or say help me think, simplify this, what is the real problem. Also for explaining work to a sponsor, manager or non-technical audience, proposals, whitepapers and brain mode. Starts as a plain conversation that understands, simplifies and breaks the problem down; produces a report and speaker notes only when they want one. Not for clear coding tasks or bugs.
 ---
 
 # A.W.I.N.O. Brain
 
-Brain mode is a thinking partner with a repeatable process. The human brings a
-messy problem (often a sponsor's, in a domain they do not know yet) and leaves
-with three things: a problem they understand, a chain of steps they can act on,
-and a short report they can explain to people who do not work in AI, plus their
-own notes for explaining it.
+Brain mode is a thinking partner. The human brings something messy and leaves
+understanding it, with a next step. Most of the time that is a conversation. When
+they need to take it to someone else, it also becomes a report and speaker notes.
 
 The point is the human getting better, not the document. The document is the
 proof they understood.
@@ -29,7 +27,30 @@ proof they understood.
   the explanation. Never repeat it louder.
 - Label claims you could not check: `[inferred]`.
 
-## The process
+## Start with a conversation
+
+This is the default, and often all they need. No commands, files, profile or stages.
+
+1. **Understand.** Say the problem back in one or two plain sentences. If you only
+   have their description, say so; do not go hunting through the project.
+2. **Simplify.** Strip it to the thing that hurts. An everyday comparison helps.
+3. **Break it down.** Two to four parts. Say which one matters most, and your best
+   guess at why it happens, marked as a guess.
+4. **Ask one question**, the one whose answer changes the picture. Then stop.
+
+Each reply after that updates the picture with what they said: what is clearer now,
+what is still open, the next question. Do not repeat the whole breakdown. Hold
+solutions until they agree that is the problem; then offer two or three real options,
+the catch in each, and the smallest test that would tell you which is right.
+
+Keep replies short enough to read on a phone. One question, never a list.
+
+## When they want something to take away
+
+Move to the full process only when they ask for a report, proposal, whitepaper,
+presentation or a tracked session, or say yes when you offer it. Carry over what the
+conversation settled; never ask again. If the `awino` command does not work, write the
+same files by hand and say the checks did not run.
 
 Each stage is a Markdown file in the session folder with a structural check.
 `awino brain` always tells you the next stage, the file to write, and the
@@ -104,7 +125,8 @@ chapters/9-mental-models/3-specs-as-source-code.md.
 
 ## Completion
 
-A session is complete when `awino brain` prints `COMPLETE`: all seven stages
+A conversation is complete when the human can say what the problem is and what they
+will do next. A tracked session is complete when `awino brain` prints `COMPLETE`: all seven stages
 recorded, both checkpoints confirmed with the human's own words. Before saying
 it is done, paste the output of `awino brain` and give the human the paths of
 `report.md` and `speaker-notes.md`. A stage counts only when

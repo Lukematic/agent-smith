@@ -1,14 +1,21 @@
 #!/bin/sh
 set -u
 
-export AWINO_PROJECT="${AWINO_PROJECT:-$PWD}"
+# A hook belongs to the session's project, even after the agent cd's elsewhere.
+if [ "${1:-}" = "hook" ]; then
+  export AWINO_PROJECT="${AWINO_PROJECT:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+else
+  export AWINO_PROJECT="${AWINO_PROJECT:-$PWD}"
+fi
 
-# PreToolUse fires on every Bash/Edit/Write call, and it only acts in a project
-# whose intent is on file (hookrun: pre-tool reads .awino/project.yaml, or a
-# legacy .smith/ one it migrates). With neither, it has nothing to check, so
-# do not start Python at all (0.9.10). Keep in step with hookrun's pre-tool.
+# PreToolUse fires on every Bash/Edit/Write call, and it only acts on confirmed
+# project rules (.awino/project.yaml, or a legacy .smith/ one) or an open run
+# (run/CURRENT). With neither, it has nothing to check, so do not start Python
+# at all (0.9.10). Keep in step with hookrun's pre-tool.
 if [ "${1:-}" = "hook" ] && [ "${2:-}" = "pre-tool" ] \
   && [ ! -f "$AWINO_PROJECT/.awino/project.yaml" ] \
+  && [ ! -f "$AWINO_PROJECT/.awino/run/CURRENT" ] \
+  && [ ! -f "$AWINO_PROJECT/.awino/state/run/CURRENT" ] \
   && [ ! -f "$AWINO_PROJECT/.smith/project.yaml" ]; then
   exit 0
 fi
@@ -43,14 +50,44 @@ unset _pv _pval
 # fresh shell. Prepend it before the availability check so a just-installed
 # uv is never reported as missing.
 case ":${PATH:-}:" in
-  *":$HOME/.local/bin:"*) ;;
-  *) export PATH="$HOME/.local/bin:${PATH:-}" ;;
+  *":${HOME:-}/.local/bin:"*) ;;
+  *) export PATH="${HOME:-}/.local/bin:${PATH:-}" ;;
 esac
+
+# Hooks run from source on whatever Python is here: the plugin's venv if it
+# exists, else any Python 3.11+. They never sync, download or touch the
+# network. Waiting on that is how every hook died on a locked-down network.
+if [ "${1:-}" = "hook" ]; then
+  _event="${2:-session-start}"
+  _hook="$PLUGIN_ROOT/bin/awino_hook.py"
+  _recent='import sys; sys.exit(sys.version_info < (3, 11))'
+  # Probe before exec: a venv whose base Python was removed still looks
+  # executable, and exec'ing it would kill the hook with nothing to show.
+  for _py in "$PLUGIN_ROOT/.venv/Scripts/python.exe" "$PLUGIN_ROOT/.venv/bin/python" \
+    python3.14 python3.13 python3.12 python3.11 python3 python; do
+    if command -v "$_py" >/dev/null 2>&1 && "$_py" -c "$_recent" >/dev/null 2>&1; then
+      exec "$_py" "$_hook" "$_event"
+    fi
+  done
+  if command -v py >/dev/null 2>&1 && py -3 -c "$_recent" >/dev/null 2>&1; then
+    exec py -3 "$_hook" "$_event"  # the Windows Python launcher
+  fi
+  if command -v uv >/dev/null 2>&1; then
+    _py=$(uv python find --no-project '>=3.11' 2>/dev/null) || _py=""
+    [ -n "$_py" ] && exec "$_py" "$_hook" "$_event"
+  fi
+  _note="AWINO DEGRADED: no Python 3.11 or newer was found, so A.W.I.N.O. hooks cannot run. Install Python (or run: uv python install 3.12) and start a new session."
+  if [ "$_event" = "session-start" ]; then
+    echo "$_note"
+  else
+    printf '{"systemMessage":"%s"}\n' "$_note"
+  fi
+  exit 0
+fi
 
 if ! command -v uv >/dev/null 2>&1; then
   echo "DEGRADED: A.W.I.N.O. agent and skills are active, but the deterministic ledger CLI needs uv and Python." >&2
   echo "Install uv, then run this command again. The locked CLI environment will be prepared automatically." >&2
-  [ "${1:-}" = "hook" ] && exit 0
   exit 1
 fi
 
@@ -58,7 +95,7 @@ export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 unset VIRTUAL_ENV CONDA_PREFIX
 
 # Fast path (0.9.10): `uv run` re-checks the environment on every call
-# (~0.2 s), and hooks call this launcher on every prompt, reply and tool use.
+# (~0.2 s).
 # Sync once per lock change, stamp it, then exec the locked venv directly.
 _venv="$PLUGIN_ROOT/.venv"
 _stamp="$_venv/.awino-synced"
@@ -85,8 +122,4 @@ fi
 # provision.py and toolchain.py use to scrub it from project child processes.
 export PATH="$_bin:$PATH"
 export VIRTUAL_ENV="$_venv"
-if [ "${1:-}" = "hook" ]; then
-  shift
-  exec "$_py" -m awino.hookrun "$@"
-fi
 exec "$_cli" "$@"
