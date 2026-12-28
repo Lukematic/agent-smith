@@ -57,6 +57,17 @@ def _fire(
     )
 
 
+def _path_with_python(folder: Path) -> str:
+    """A PATH holding ``python3`` in ``folder`` plus the basic shell tools.
+
+    A script, not a symlink: a Windows venv Python cannot start from elsewhere."""
+    python = folder / "python3"
+    python.write_bytes(f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
+    python.chmod(0o755)
+    tools = {str(Path(p).parent) for p in (shutil.which("tr"), shutil.which("sleep")) if p}
+    return os.pathsep.join([str(folder), *sorted(tools)])
+
+
 # ── it fires with nothing installed ──────────────────────────────────────────
 
 
@@ -86,14 +97,14 @@ def test_the_launcher_never_waits_on_uv_for_a_hook(project: Path, tmp_path: Path
     fake.mkdir()
     (fake / "uv").write_bytes(b'#!/bin/sh\necho called >> "$UV_LOG"\nsleep 30\nexit 2\n')
     (fake / "uv").chmod(0o755)
-    (fake / "python3").symlink_to(sys.executable)
+    path = _path_with_python(fake)
     log = tmp_path / "uv.log"
     result = _fire(
         "prompt",
         {"session_id": "s", "prompt": "hi"},
         project,
         *(SH or "sh", str(ROOT / "bin" / "awino"), "hook"),
-        PATH=f"{fake}{os.pathsep}/usr/bin{os.pathsep}/bin",
+        PATH=path,
         UV_LOG=str(log),
     )
     assert result.returncode == 0, result.stderr
@@ -162,9 +173,8 @@ def test_a_dead_venv_falls_through_to_another_python(project: Path, tmp_path: Pa
     dead.chmod(0o755)
     fake = tmp_path / "bin"
     fake.mkdir()
-    (fake / "python3").symlink_to(sys.executable)
+    path = _path_with_python(fake)
     command = (SH or "sh", str(plugin / "bin" / "awino"), "hook")
-    path = f"{fake}{os.pathsep}/usr/bin{os.pathsep}/bin"
     result = _fire("prompt", {"prompt": "hi"}, project, *command, PATH=path)
     assert result.returncode == 0, result.stderr
     assert "additionalContext" in result.stdout
