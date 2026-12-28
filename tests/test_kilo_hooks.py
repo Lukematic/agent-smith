@@ -67,11 +67,24 @@ def test_repair_installs_hooks_and_converts_agents_with_a_backup(tmp_path: Path)
     actions = harness.repair_kilo_project(ROOT, tmp_path)
 
     assert [a.outcome for a in actions if a.path == agent] == ["CONVERTED"]
-    backups = list(agent.parent.glob(".awino-backups/*/scout.md"))
+    # Kilo scans agent/ dot folders and all: a backup there repeats the error.
+    assert not (agent.parent / ".awino-backups").exists()
+    backups = list((tmp_path / ".kilo" / ".awino-backups" / "agent").glob("*/scout.md"))
+    assert str(backups[0]) in next(a.detail for a in actions if a.path == agent)
     assert len(backups) == 1 and "tools: Read, Grep, Glob" in backups[0].read_text(encoding="utf-8")
     plugin = (tmp_path / ".kilo" / "plugin" / "awino.js").read_text(encoding="utf-8")
     assert "__AWINO_HOME__" not in plugin and ROOT.as_posix() in plugin
     assert harness.kilo_project_drift(ROOT, tmp_path) == []
+
+
+def test_backups_left_by_an_earlier_version_are_moved_out(tmp_path: Path) -> None:
+    old = tmp_path / ".kilo" / "agent" / ".awino-backups" / "20261228T1" / "scout.md"
+    old.parent.mkdir(parents=True)
+    old.write_text(CLAUDE_STYLE, encoding="utf-8")
+    harness.repair_kilo_project(ROOT, tmp_path)
+    assert not old.exists()
+    moved = tmp_path / ".kilo" / ".awino-backups" / "agent" / "20261228T1" / "scout.md"
+    assert moved.read_text(encoding="utf-8") == CLAUDE_STYLE
 
 
 def test_a_kilo_project_gets_copies_because_it_refuses_links(tmp_path: Path) -> None:

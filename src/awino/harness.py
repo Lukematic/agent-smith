@@ -289,6 +289,22 @@ def kilo_agent_text(text: str) -> str | None:
     return "\n".join(lines) + text[closing:] if changed else None
 
 
+def _shelve_kilo_backups(root: Path) -> None:
+    """Move backups out of the folders Kilo scans, dot folders included. Left
+    there, a converted agent's original brings back the very error it fixed."""
+    for folder in ("agent", "agents", "skills"):
+        old = root / folder / ".awino-backups"
+        if not old.is_dir():
+            continue
+        shelf = root / ".awino-backups" / folder
+        shelf.mkdir(parents=True, exist_ok=True)
+        for item in old.iterdir():
+            if not (shelf / item.name).exists():
+                shutil.move(str(item), str(shelf / item.name))
+        if not any(old.iterdir()):
+            old.rmdir()
+
+
 def convert_kilo_agents(root: Path) -> list[Action]:
     """Rewrite agents Kilo rejects, keeping a backup of each original."""
     actions: list[Action] = []
@@ -299,11 +315,13 @@ def convert_kilo_agents(root: Path) -> list[Action]:
                 continue
             saved = ownership.backup(path)
             path.write_text(fixed, encoding="utf-8", newline="")
+            _shelve_kilo_backups(root)
+            kept = root / ".awino-backups" / path.parent.name / saved.parent.name / saved.name
         except (OSError, UnicodeDecodeError) as exc:
             actions.append(Action("kilo/agents", path, "FAILED", str(exc)))
             continue
         actions.append(
-            Action("kilo/agents", path, "CONVERTED", f"to Kilo's format; original: {saved}")
+            Action("kilo/agents", path, "CONVERTED", f"to Kilo's format; original: {kept}")
         )
     return actions
 
@@ -315,6 +333,7 @@ def refresh_kilo_global(awino_home: Path) -> list[Action]:
     source = awino_home / "agents" / "awino.md"
     if not (persona.is_file() and source.is_file()):
         return []
+    _shelve_kilo_backups(root)
     result = ownership.safe_write(root, persona, _persona_for(Harness.KILO, source), "persona")
     return [
         Action("kilo/global", persona, *result),
@@ -416,7 +435,9 @@ def repair_kilo_project(awino_home: Path, project: Path) -> list[Action]:
         actions.append(
             Action("kilo/project", legacy_persona, "SKIPPED", "legacy persona is human-modified")
         )
-    return [*actions, *install_kilo_hooks(awino_home, root), *convert_kilo_agents(root)]
+    actions += [*install_kilo_hooks(awino_home, root), *convert_kilo_agents(root)]
+    _shelve_kilo_backups(root)
+    return actions
 
 
 def discover(project: Path) -> list[Target]:
