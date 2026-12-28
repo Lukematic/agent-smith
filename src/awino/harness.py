@@ -344,6 +344,9 @@ def kilo_project_drift(awino_home: Path, project: Path) -> list[str]:
         problems.append("missing .kilo/agent/awino.md")
     elif persona.read_text(encoding="utf-8") != expected:
         problems.append("stale .kilo/agent/awino.md")
+    skills = root / "skills"
+    if any(_already_linked(skills / s.name, s) for s in (awino_home / "skills").glob("awino-*")):
+        problems.append("skills are links, which Kilo refuses to load; run 'awino update'")
     plugin = root / "plugin" / "awino.js"
     wanted = _kilo_plugin(awino_home)
     if wanted is not None and not plugin.is_file():
@@ -468,7 +471,16 @@ def _unlink_any(path: Path) -> None:
     shutil.rmtree(path)
 
 
-def _link_or_copy(source: Path, destination: Path, *, overwrite: bool = False) -> tuple[str, str]:
+def _refuses_links(target: Target) -> bool:
+    """Kilo will not read a project's skill through a link that leaves the
+    project ("blocked file reference outside project config scope"), so linked
+    skills looked installed and none ever loaded. Its user-wide folder may link."""
+    return target.harness is Harness.KILO and target.scope == "project"
+
+
+def _link_or_copy(
+    source: Path, destination: Path, *, overwrite: bool = False, copy: bool = False
+) -> tuple[str, str]:
     """Symlink when the platform allows it, otherwise copy.
 
     Windows needs Developer Mode or elevation for symlinks, so a junction and then
@@ -482,9 +494,13 @@ def _link_or_copy(source: Path, destination: Path, *, overwrite: bool = False) -
     consolidated repository). It still backs up an existing destination
     before replacing it - "force" here means "replace after backing up",
     never "replace and discard".
+
+    ``copy`` never links, and turns a link to the same source into a copy.
     """
     if _already_linked(destination, source):
-        return "SKIPPED", "already linked, git pull keeps it current"
+        if not copy:
+            return "SKIPPED", "already linked, git pull keeps it current"
+        _unlink_any(destination)
 
     if destination.exists() or destination.is_symlink():
         root = destination.parent
@@ -522,15 +538,16 @@ def _link_or_copy(source: Path, destination: Path, *, overwrite: bool = False) -
             return "FAILED", f"could not replace existing path: {exc}"
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        destination.symlink_to(source, target_is_directory=True)
-    except OSError:
-        pass
-    else:
-        ownership.record(destination.parent, destination, "link")
-        return "LINKED", "updates automatically on git pull"
+    if not copy:
+        try:
+            destination.symlink_to(source, target_is_directory=True)
+        except OSError:
+            pass
+        else:
+            ownership.record(destination.parent, destination, "link")
+            return "LINKED", "updates automatically on git pull"
 
-    if os.name == "nt":
+    if os.name == "nt" and not copy:
         import subprocess
 
         result = subprocess.run(
@@ -708,7 +725,10 @@ def install(
     source_skills = awino_home / "skills"
     for skill in sorted(source_skills.glob("awino-*/SKILL.md")):
         outcome, detail = _link_or_copy(
-            skill.parent, target.skills_root / skill.parent.name, overwrite=overwrite
+            skill.parent,
+            target.skills_root / skill.parent.name,
+            overwrite=overwrite,
+            copy=_refuses_links(target),
         )
         actions.append(Action(label, target.skills_root / skill.parent.name, outcome, detail))
     return actions
@@ -738,6 +758,9 @@ def skill_drift(awino_home: Path, target: Target) -> list[SkillDrift]:
         installed_file = installed / "SKILL.md"
         if not installed_file.is_file():
             results.append(SkillDrift(name, installed, "absent"))
+            continue
+        if _refuses_links(target) and _already_linked(installed, skill_path.parent):
+            results.append(SkillDrift(name, installed, "drifted"))
             continue
         source_hash = ownership.sha256_path(skill_path.parent)
         installed_hash = ownership.sha256_path(installed)
@@ -769,7 +792,8 @@ def refresh_skills(awino_home: Path, target: Target) -> list[Action]:
             continue
         source = awino_home / "skills" / item.skill
         if item.path.exists():
-            ownership.backup(item.path)
+            if not _already_linked(item.path, source):
+                ownership.backup(item.path)
             _unlink_any(item.path)
         try:
             shutil.copytree(source, item.path)

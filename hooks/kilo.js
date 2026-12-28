@@ -10,6 +10,7 @@ const MARK = "<awino>"
 const TIMEOUT_MS = 20000
 const NEW_ENOUGH = "import sys; sys.exit(sys.version_info < (3, 11))"
 const EDITS = { edit: "Edit", write: "Write", multiedit: "MultiEdit", bash: "Bash", question: "AskUserQuestion" }
+const GUARDED = new Set(["Edit", "Write", "MultiEdit", "Bash"])
 
 function run(command, args, input, cwd, env) {
   return new Promise((resolve) => {
@@ -61,6 +62,13 @@ function contextOf(reply) {
   }
 }
 
+// Kilo's tool call as the calls Claude Code's hooks know. A patch can touch several files.
+function callsOf(tool, args) {
+  const patched = [...String(args?.patchText ?? "").matchAll(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm)]
+  if (patched.length) return patched.map((m) => ({ name: "Edit", input: { file_path: m[1].trim() } }))
+  return [{ name: EDITS[tool] ?? tool, input: { ...args, file_path: args?.filePath } }]
+}
+
 // What the agent did this turn, in the transcript shape the stop hook reads.
 function transcriptOf(messages) {
   const human = (m) => m.info.role === "user" && m.parts.some((p) => p.type === "text" && !p.synthetic)
@@ -71,8 +79,7 @@ function transcriptOf(messages) {
     const content = message.parts.flatMap((p) => {
       if (p.type === "text") return [{ type: "text", text: p.text }]
       if (p.type !== "tool" || p.state?.status !== "completed") return []
-      const input = p.state.input ?? {}
-      return [{ type: "tool_use", name: EDITS[p.tool] ?? p.tool, input: { ...input, file_path: input.filePath } }]
+      return callsOf(p.tool, p.state.input).map((call) => ({ type: "tool_use", ...call }))
     })
     lines.push({ type: "assistant", message: { role: "assistant", content } })
   }
@@ -107,6 +114,21 @@ export const Awino = async ({ client, directory }) => {
       } catch {
         // A broken hook must never cost the human their message.
       }
+    },
+    "tool.execute.before": async ({ tool, sessionID }, { args }) => {
+      let refusal
+      try {
+        for (const { name, input } of callsOf(tool, args)) {
+          if (!GUARDED.has(name)) continue
+          const payload = { session_id: sessionID, tool_name: name, tool_input: input }
+          const reply = await hook("pre-tool", payload, directory)
+          const verdict = reply.startsWith("{") ? JSON.parse(reply).hookSpecificOutput : undefined
+          if (verdict?.permissionDecision === "deny") refusal ??= verdict.permissionDecisionReason
+        }
+      } catch {
+        // A guard that failed to run must not stop the work.
+      }
+      if (refusal) throw new Error(`[awino] ${refusal}`) // Kilo hands this to the model
     },
     event: async ({ event }) => {
       if (event.type !== "session.idle") return

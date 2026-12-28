@@ -76,7 +76,7 @@ def _run(event: str) -> int:
     if event == "session-start":
         if intent and intent.source == "confirmed":
             session_state.start(workspace.state_root, session_id)
-            _echo(project_guard.project_context(intent))
+            _echo(project_guard.project_context(intent, tenets=False))
         else:
             lines = [
                 "PROJECT_SETUP_REQUIRED",
@@ -99,6 +99,7 @@ def _run(event: str) -> int:
             "Begin your first reply with this exact line: "
             + header_mod.render(workspace.state_root, workspace.project.root)
         )
+        _echo("\n".join(_rules(project)))
         _freshness()
         _self_checks(workspace)
         block = _resume_block(workspace, session_id)
@@ -128,6 +129,7 @@ def _run(event: str) -> int:
             catalog=_catalog(workspace) if prompt_text else None,
         )
         parts.extend(header_mod.guidance(facts))
+        parts.extend(_rules(project, prompt_text))
         from awino import stop_guard
 
         routed = [facts.skill] if facts.skill else list(facts.alternatives)
@@ -164,7 +166,7 @@ def _run(event: str) -> int:
             quiz=quiz.as_dict() if quiz else None,
         )
         if intent and intent.source == "confirmed":
-            parts.append(project_guard.project_context(intent))
+            parts.append(project_guard.project_context(intent, tenets=False))
         if prompt_text:
             # Routing + stance, injected as context so the persona sees what
             # dispatch would do and which posture the words call for. Advisory
@@ -254,13 +256,29 @@ def _run(event: str) -> int:
     if event == "pre-tool":
         # The bugfix edit lock applies everywhere; branch and commit rules only
         # come from a project file the human confirmed.
-        rules = intent if intent and intent.source == "confirmed" else None
-        decision = project_guard.pre_tool_decision(rules, payload, project, workspace.state_root)
+        from awino import rules as standing
+
+        confirmed = intent if intent and intent.source == "confirmed" else None
+        decision = standing.edit_decision(payload, project) or project_guard.pre_tool_decision(
+            confirmed, payload, project, workspace.state_root
+        )
         if decision:
             _echo(json.dumps(decision, separators=(",", ":")))
         return 0
     _echo(f"unknown hook event {event!r}")
     return 2
+
+
+def _rules(project: Path, prompt: str = "") -> list[str]:
+    """Standing rules for the model, saving any this message states. A rule
+    that could not be read or saved is said out loud, never dropped quietly."""
+    from awino import rules
+
+    try:
+        new = rules.capture(project, prompt) if prompt else []
+        return rules.block(rules.load(project), new)
+    except Exception as exc:
+        return [f"STANDING RULES UNAVAILABLE: {exc}. Tell the human once."]
 
 
 def _hint(state_root, session_id: str, prompt: str, skill: str | None, quiz):
