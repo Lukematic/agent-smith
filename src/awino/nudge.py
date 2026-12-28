@@ -44,9 +44,19 @@ _CHOICE = re.compile(
     r"which (one|option|is better)|on the other hand|maybe (i|we) should|or maybe)\b",
     re.I,
 )
+# Reaching for new before knowing what is already there.
+_REBUILD = re.compile(
+    r"\b(rewrit(e|ing) (everything|it all|(the|our|my) (whole|entire) \w+|"
+    r"(the|our|my) (app|system|service|codebase|backend|frontend|module|tool|pipeline))|overhaul\w*|"
+    r"(start|build|rebuild|redo|rewrite) (\w+ ){0,3}(from scratch|from zero)|start(ing)? over\b|"
+    r"(build|create|make|write|develop) (me )?(our|my) own|"
+    r"(build|create|make|develop) (me )?(a|another) (brand )?new (\w+ ){0,2}"
+    r"(system|tool|app|service|pipeline|framework|platform|library|dashboard)|"
+    r"replace (the|our|my) (whole|entire|existing|current))\b",
+    re.I,
+)
 _STAKES = re.compile(
-    r"\b(rewrite (everything|it all|the whole \w+)|(start|rebuild|rewrite) (\w+ ){0,3}from scratch|"
-    r"migrat(e|ing) (\w+ ){0,4}(to|from)|switch(ing)? (\w+ ){0,3}over to|go(ing)? live|"
+    r"\b(migrat(e|ing) (\w+ ){0,4}(to|from)|switch(ing)? (\w+ ){0,3}over to|go(ing)? live|"
     r"roll(ing)? (it |this )?out to (everyone|all|prod\w*|customers|users)|"
     r"(drop|delete|wipe) (\w+ ){0,3}(tables?|databases?|production|prod)|shut(ting)? (it |this )?down for good|"
     r"sign(ing)? the (contract|deal|agreement)|quit(ting)? my job)\b",
@@ -139,6 +149,13 @@ _NOT_A_SUBJECT = frozenset(
     ]
 )
 
+REBUILD = (
+    "They are reaching for something new. Before building, look at what already does this job here, "
+    "or in what they already use. Tell them in two or three sentences what exists, the actual gap, and "
+    "the smallest change that closes it. Prefer fixing, then extending or integrating; recommend a "
+    "rebuild only with a concrete reason the existing one cannot be fixed. If nothing exists yet or "
+    "they have already weighed this, say nothing and go ahead."
+)
 LEAD = (
     "Do what they asked first. Then take the lead in one or two sentences: {act} "
     "Say it as your own observation, start the first small step rather than offering a menu, and "
@@ -148,8 +165,12 @@ LEAD = (
 
 @dataclass(frozen=True)
 class Nudge:
-    kind: str
+    kind: str  # "stakes", or "recurring:export" when it is about one thing
     instruction: str
+
+    @property
+    def family(self) -> str:
+        return self.kind.split(":")[0]
 
 
 def _content_words(text: str) -> set[str]:
@@ -199,11 +220,11 @@ def _signals(
         subject = recurring_subject(prompt, recent_turns(state_root, now))
         if subject:
             yield Nudge(
-                "recurring",
+                f"recurring:{subject}",
                 LEAD.format(
                     act=f'they have hit trouble with "{subject}" at least three times lately. Point out the '
-                    "pattern, name the likeliest single cause, and propose one small change that would stop "
-                    "it coming back (awino:awino-kaizen)."
+                    "pattern, find the likeliest single cause in what exists, and propose the one smallest "
+                    "change there that would stop it coming back, not something new (awino-kaizen)."
                 ),
             )
     if _CHOICE.search(prompt) and sum(bool(_CHOICE.search(t)) for t in session) >= 2:
@@ -212,15 +233,17 @@ def _signals(
             LEAD.format(
                 act="they have been weighing this for several turns. Stop adding options: make the call you "
                 "would make, give the main reason and the smallest test that would prove it wrong "
-                "(awino:awino-decide)."
+                "(awino-decide)."
             ),
         )
+    if _REBUILD.search(prompt):
+        yield Nudge("rebuild", REBUILD)
     if skill != "awino-decide" and _STAKES.search(prompt):
         yield Nudge(
             "stakes",
             LEAD.format(
                 act="this step is hard to undo. Name the most likely way it goes wrong here and the cheapest "
-                "safeguard or trial run before it (awino:awino-decide has the fuller check)."
+                "safeguard or trial run before it (awino-decide has the fuller check)."
             ),
         )
     if skill not in {"awino-brain", "awino-critique"} and _AUDIENCE.search(prompt):
@@ -231,6 +254,29 @@ def _signals(
                 "the hardest question they are likely to get."
             ),
         )
+
+
+def for_message(prompt: str, *, skill: str | None, mode: str, state_root: Path, project: Path):
+    """The hint for a host with no hooks (Kilo, Cline, Codex, ...).
+
+    Those agents run ``awino header --prompt`` on each message, so this also
+    remembers the message, as the prompt hook does. They pass no session id: a
+    day counts as one."""
+    from awino import focus
+
+    session_id = f"local-{datetime.now(UTC).date().isoformat()}"
+    question = focus.due(
+        prompt, mode, focus.gather(state_root, project), focus.load_state(state_root, session_id)
+    )
+    found = pick(
+        prompt,
+        skill=skill,
+        quiz=question.trigger if question else None,
+        state_root=state_root,
+        session_id=session_id,
+    )
+    session_log.append(state_root, session_id, "user_turn", prompt)
+    return found
 
 
 def load(state_root: Path) -> dict:
@@ -290,14 +336,14 @@ def pick(
         session = [a.text for a in session_log._read_all(path) if a.kind == "user_turn"]
         today = now.date().isoformat()
         for signal in _signals(prompt, skill, state_root, session, now):
-            if signal.kind not in here["shown"] and rest.get(signal.kind, "") <= today:
+            if signal.kind not in here["shown"] and rest.get(signal.family, "") <= today:
                 found = signal
                 break
     if found:
         here["last"] = here["turn"]
         here["shown"].append(found.kind)
     # A due check-back is the human's own promise, so it never goes quiet.
-    waiting = found.kind if found and not found.kind.startswith("checkback:") else None
+    waiting = found.family if found and found.family != "checkback" else None
     _save(
         state_root,
         {"off": False, "session": here, "ignored": ignored, "rest": rest, "pending": waiting},

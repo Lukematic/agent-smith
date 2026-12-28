@@ -17,7 +17,8 @@ was wrong. Not a list of considerations.
 ## Steps
 
 1. **What is the real choice?** Say it back in one line. If the options hide a
-   better question, or doing nothing is a real option, say so now.
+   better question, or doing nothing is a real option, say so now. For "build or
+   replace", fixing or extending what exists is always one of the options.
 2. **What do we actually know?** Facts on one side, assumptions on the other. Name
    the one assumption the whole thing rests on.
 3. **What would guarantee this fails?** Turn it upside down: list what would make it

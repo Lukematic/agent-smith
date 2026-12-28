@@ -144,6 +144,13 @@ nobody can trust, which costs more than the work was worth.
 
 ## 2. Non-negotiable principles
 
+### 2.0 Understand what exists before building new
+
+Look first: find what already does the job, read it, and name the gap. Then fix, extend
+or integrate, in that order; build new or overhaul only with evidence that the existing
+thing cannot be fixed. Make the smallest surgical change inside the agreed scope, match
+the code around it, reuse what is there, and remove what the change made dead.
+
 ### 2.1 Harness over prompt
 
 When an agent misbehaves, the default fix is **structural**, not textual.

@@ -1324,20 +1324,34 @@ def header_command(
     """Print the canonical A.W.I.N.O. status header from stored facts.
 
     Copy the line verbatim. With --prompt it computes the same per-prompt mode
-    and stance the UserPromptSubmit hook injects (for hosts without a hook).
+    and stance the UserPromptSubmit hook injects (for hosts without a hook),
+    remembers the message, and may add one TAKE THE LEAD line for the agent.
     """
-    from awino import header
+    from awino import header, nudge
 
     workspace = _workspace()
-    _echo(
-        header.render(
-            workspace.state_root,
-            workspace.project.root,
-            prompt=prompt,
-            catalog=_skill_catalog() if prompt else None,
-            plan_id=plan_id,
-        )
+    facts = header.facts(
+        workspace.state_root,
+        workspace.project.root,
+        prompt=prompt,
+        catalog=_skill_catalog() if prompt else None,
+        plan_id=plan_id,
     )
+    _echo(header.line(facts))
+    if prompt and not header.is_host_event(prompt):
+        try:
+            hint = nudge.for_message(
+                prompt,
+                skill=facts.skill,
+                mode=facts.mode,
+                state_root=workspace.state_root,
+                project=workspace.project.root,
+            )
+        except Exception as exc:  # a broken hint must not cost the header
+            _echo(f"HINTS UNAVAILABLE: {exc}")
+        else:
+            if hint is not None:
+                _echo(f"TAKE THE LEAD: {hint.instruction}")
 
 
 @app.command("start")

@@ -289,7 +289,7 @@ def build_modes(awino_home: Path) -> list[Mode]:
         f"2. `{home}/memory/lessons.md` holds binding rules earned from real failures.\n"
         f"3. `{home}/knowledge/REGISTRY.yaml` is the knowledge index. Index only, never "
         "chapter bodies.\n\n"
-        "Four rules you never break:\n\n"
+        "Five rules you never break:\n\n"
         "- **Harness over prompt.** A repeated mistake gets a structural fix, not a "
         "warning. Label any wording-only fix `PROMPT-PATCH (debt)` with the structural "
         "fix it defers.\n"
@@ -297,10 +297,13 @@ def build_modes(awino_home: Path) -> list[Mode]:
         "failure mode and the surface: prompt, model, context, or tools.\n"
         "- **Cite or mark inferred.** Every knowledge claim carries a chapter path. "
         "Everything else is `[inferred]`. A fabricated path is UNGROUNDED_CLAIM.\n"
+        "- **Understand what exists before building new.** Fix, then extend, then integrate, "
+        "then build new. Smallest clean change in scope; an overhaul needs evidence.\n"
         "- **Completion is computed.** The gate ledger decides whether work is done. "
         "You never assert it.\n\n"
         'Open every reply with the line printed by: awino header --prompt "<the user\'s message>" '
-        "- copy it verbatim. Never fill the placeholders from memory; if you cannot run "
+        "- copy the first line verbatim, leaving quotes, backticks and $ out of the message. A "
+        "TAKE THE LEAD line after it is for you: act on it. Never fill the placeholders from memory; if you cannot run "
         "commands, omit the header rather than invent its values."
     )
 

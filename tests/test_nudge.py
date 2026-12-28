@@ -40,8 +40,38 @@ def test_third_complaint_about_the_same_thing_names_it(tmp_path: Path) -> None:
     assert _say(tmp_path, "the export failed again") is None
     assert _say(tmp_path, "why is the export so slow", session="another-day") is None
     found = _say(tmp_path, "ugh, export still not working", session="today")
-    assert found and found.kind == "recurring"
+    assert found and found.kind == "recurring:export"
     assert '"export"' in found.instruction and "awino-kaizen" in found.instruction
+
+
+def test_a_pattern_is_seen_in_one_session_after_moving_on(tmp_path: Path) -> None:
+    assert _say(tmp_path, "the export failed again") is None
+    for text in ("ok now rename the header", "add a footer too", "login is so slow"):
+        assert _say(tmp_path, text) is None
+    assert _say(tmp_path, "export still broken btw") is None
+    _say(tmp_path, "lets do the docs")
+    found = _say(tmp_path, "same problem with the export")
+    assert found and found.kind == "recurring:export"
+    # A second pattern in the same session is still worth saying, once spaced out.
+    for text in ("login still slow", "next page", "and the title", "now the css"):
+        _say(tmp_path, text)
+    second = _say(tmp_path, "login keeps failing")
+    assert second and second.kind == "recurring:login"
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "lets rewrite everything in rust",
+        "build me a new dashboard for the survey",
+        "i want to start over with the parser",
+        "replace the existing scheduler with airflow",
+    ],
+)
+def test_reaching_for_new_looks_at_what_exists_first(tmp_path: Path, prompt: str) -> None:
+    found = _say(tmp_path, prompt)
+    assert found and found.kind == "rebuild"
+    assert "what exists" in found.instruction and "Prefer fixing" in found.instruction
 
 
 def test_unrelated_complaints_are_not_a_pattern(tmp_path: Path) -> None:
@@ -64,7 +94,7 @@ def test_going_round_in_circles_gets_a_call_not_more_options(tmp_path: Path) -> 
 @pytest.mark.parametrize(
     ("prompt", "kind"),
     [
-        ("lets rewrite everything in rust", "stakes"),
+        ("migrate our users from mysql to postgres", "stakes"),
         ("we go live on friday with the new billing", "stakes"),
         ("drop the old customers table", "stakes"),
         ("i have a meeting with the director tomorrow about the pilot", "audience"),
@@ -91,6 +121,12 @@ def test_one_message_signals(tmp_path: Path, prompt: str, kind: str) -> None:
         "no problem, thanks",
         "write the docs for the demo command",
         "delete the history section from the readme",
+        "create a new file for the tests",
+        "make a new branch",
+        "replace the old name with the new one",
+        "build the project",
+        "rewrite my email to the director",
+        "rewrite the intro",
     ],
 )
 def test_ordinary_messages_get_no_hint(tmp_path: Path, prompt: str) -> None:
@@ -214,6 +250,39 @@ def test_the_hook_delivers_the_hint_once_with_no_second_question(tmp_path: Path)
     assert "TAKE THE LEAD" in third and '"export"' in third
     assert "QUESTION DUE" not in third
     assert "TAKE THE LEAD" not in _hook(tmp_path, "export still not working, any idea")
+
+
+def test_hosts_without_hooks_get_the_same_hint_from_the_header(tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+
+    def header(prompt: str) -> list[str]:
+        result = subprocess.run(
+            [sys.executable, "-m", "awino.cli", "header", "--prompt", prompt],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(ROOT / "src"), "AWINO_PROJECT": str(tmp_path)},
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=60,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout.splitlines()
+
+    assert len(header("the export failed again")) == 1
+    assert len(header("why is the export so slow")) == 1
+    lines = header("export still not working")
+    assert lines[0].startswith("[A.W.I.N.O. |")
+    assert lines[1].startswith("TAKE THE LEAD:") and '"export"' in lines[1]
+
+
+@pytest.mark.parametrize("harness", ["KILO", "CLINE", "CODEX", "CURSOR", "COPILOT", "CLAUDE"])
+def test_every_tool_is_told_to_look_first_and_act_on_hints(harness: str) -> None:
+    from awino.harness import Harness, _persona_for
+
+    text = _persona_for(Harness[harness], ROOT / "agents" / "awino.md")
+    assert "Understand what exists before building anything new" in text
+    assert "TAKE THE LEAD" in text and "awino header --prompt" in text
 
 
 # ── the two new ways of thinking ─────────────────────────────────────────────

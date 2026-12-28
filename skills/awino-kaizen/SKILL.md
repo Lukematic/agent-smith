@@ -20,7 +20,8 @@ nothing, because nobody can tell what worked.
 4. **Get a number.** Minutes, times per week, how many go wrong. A rough count from
    memory is fine if you call it rough.
 5. **Pick one change.** The smallest that touches the cause, can be done this week and
-   can be undone. Try in this order: remove the step, simplify it, then automate it.
+   can be undone. Work on the process that exists, do not
+   replace it. Try in this order: remove the step, simplify it, then automate it.
 6. **Predict, then try.** Say what the number should become. Do your part of the
    change now if they agree.
 7. **Check.** Save it, and look on the day:
