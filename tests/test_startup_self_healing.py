@@ -86,9 +86,10 @@ def test_kilo_repair_preserves_unrelated_configuration(tmp_path: Path) -> None:
 def test_kilo_persona_declares_real_startup_boundary(tmp_path: Path) -> None:
     home = _home(tmp_path)
     rendered = harness._persona_for(harness.Harness.KILO, home / "agents" / "awino.md")
-    assert "awino start" in rendered
-    assert "awino best" in rendered
-    assert "already open, human-selected session" in rendered
+    # The plugin brings the context since 0.13.0; the command is the fallback.
+    assert "plugin/awino.js" in rendered
+    assert "awino header --prompt" in rendered
+    assert "already open, human-selected\nsession" in rendered
 
 
 def test_kilo_target_uses_the_same_canonical_persona_path_as_repair(tmp_path: Path) -> None:
