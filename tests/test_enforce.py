@@ -98,7 +98,7 @@ class TestRefusal:
 
     def test_partial_satisfaction_still_refuses(self, ledger: Ledger) -> None:
         run = ledger.open(TaskClass.CODE_CHANGE, "half done")
-        ledger.record(run.run_id, Gate.TESTED, "exit 0")
+        ledger.record(run.run_id, Gate.TESTED, "test 1 -eq 1")
         verdict = adjudicate(run, ledger.evidence(run.run_id))
         assert not verdict.can_close
         assert "tested" in verdict.satisfied

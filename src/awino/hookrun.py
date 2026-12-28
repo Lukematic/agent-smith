@@ -1,14 +1,13 @@
 """Hook adapters, importable without the CLI package (0.9.10).
 
 Hooks fire on every prompt, reply and tool call. Importing ``awino.cli``
-loads every command module (~0.5 s), so the launcher runs hooks through
-``python -m awino.hookrun <event>`` instead. ``awino hook <event>`` calls the
-same :func:`run`, so the two entry points cannot drift.
+loads every command module (~0.5 s), so the launcher runs them through
+``bin/awino_hook.py`` instead. That script and ``awino hook <event>`` both go
+through ``awino.hookguard.fire``, so the two entry points cannot drift.
 """
 
 from __future__ import annotations
 
-import contextlib
 import json
 import re
 import sys
@@ -23,6 +22,7 @@ from awino import (
     session_state,
     stance,
 )
+from awino.hookguard import context_reply
 from awino.paths import AwinoPaths, Workspace
 from awino.skill_catalog import SkillCatalog
 
@@ -48,13 +48,6 @@ def run(event: str) -> int:
     """
     from awino.hook_recursion import HookRecursionRefused, describe_refusal, guarded
 
-    # A piped stdout on Windows defaults to cp1252, and session-start echoes
-    # the human's recent turns: one arrow or emoji crashed the hook. Hooks
-    # speak UTF-8 and never die on an unencodable character (0.9.10).
-    reconfigure = getattr(sys.stdout, "reconfigure", None)
-    if reconfigure is not None:
-        with contextlib.suppress(OSError, ValueError):
-            reconfigure(encoding="utf-8", errors="replace")
     try:
         with guarded(event):
             return _run(event)
@@ -63,14 +56,21 @@ def run(event: str) -> int:
         return 3
 
 
+def _payload() -> dict:
+    """The host's JSON, always UTF-8: a Windows pipe defaults to cp1252, where
+    one curly quote used to raise and the whole prompt silently vanished.
+    Unreadable JSON raises, so the hook reports itself degraded."""
+    if sys.stdin.isatty():
+        return {}
+    raw = getattr(sys.stdin, "buffer", None)
+    text = raw.read().decode("utf-8-sig", "replace") if raw is not None else sys.stdin.read()
+    data = json.loads(text) if text.strip() else {}
+    return data if isinstance(data, dict) else {}
+
+
 def _run(event: str) -> int:
     """The hook body, run once per trigger inside the recursion guard."""
-    payload: dict = {}
-    try:
-        if not sys.stdin.isatty():
-            payload = json.loads(sys.stdin.read() or "{}")
-    except (OSError, ValueError, json.JSONDecodeError):
-        payload = {}
+    payload = _payload()
     workspace = Workspace.discover()
     project = workspace.project.root
     intent = onboarding.load(project)
@@ -120,12 +120,8 @@ def _run(event: str) -> int:
             _echo("RESUME\n" + block)
         return 0
     if event == "pre-compact":
-        block = _resume_block(workspace, session_id) or "(nothing unresolved)"
-        _echo(
-            project_guard.emit(
-                project_guard.prompt_context("PRECOMPACT - preserve verbatim:\n" + block)
-            )
-        )
+        # Retired in 0.10: its output never reaches the model. SessionStart
+        # fires again after a compaction and re-injects the RESUME block.
         return 0
     if event == "prompt":
         # Claude Code expects exactly ONE JSON object on stdout; several
@@ -153,7 +149,7 @@ def _run(event: str) -> int:
             known = session_state.load(workspace.state_root)
             session_id = known.session_id if known else "unknown"
         # Mission, plan and tasks in front of every reply, and the one
-        # question this turn must end with (checked by the Stop hook).
+        # question this turn should end with.
         from awino import focus as focus_mod
 
         quiz = None
@@ -217,7 +213,7 @@ def _run(event: str) -> int:
                     "you to repeat an instruction it should already have, that is "
                     "the exact failure this note exists to surface."
                 )
-        _echo(project_guard.emit(project_guard.prompt_context("\n".join(parts))))
+        _echo(context_reply("\n".join(parts)))
         return 0
     if event == "stop":
         # A routed skill must be loaded before the turn ends. Blocks at most
@@ -256,15 +252,20 @@ def _run(event: str) -> int:
             and not focus_mod.brief_pending(workspace.state_root)
         ):
             routed = {**routed, "quiz": None}
-        verdict = stop_guard.decide(payload, routed, blocks)
+        # Proof first: a due question must not use up the one block per turn.
+        verdict = stop_guard.unfinished(payload, workspace.state_root, blocks) or stop_guard.decide(
+            payload, routed, blocks
+        )
         if verdict:
             _echo(json.dumps(verdict))
         return 0
     if event == "pre-tool":
-        if intent and intent.source == "confirmed":
-            decision = project_guard.pre_tool_decision(intent, payload, project)
-            if decision:
-                _echo(project_guard.emit(decision))
+        # The bugfix edit lock applies everywhere; branch and commit rules only
+        # come from a project file the human confirmed.
+        rules = intent if intent and intent.source == "confirmed" else None
+        decision = project_guard.pre_tool_decision(rules, payload, project, workspace.state_root)
+        if decision:
+            _echo(json.dumps(decision, separators=(",", ":")))
         return 0
     _echo(f"unknown hook event {event!r}")
     return 2
@@ -360,14 +361,3 @@ def _resume_block(workspace, session_id: str) -> str:
 
     lines.extend(deepplan.where(state, workspace.project.root))
     return "\n".join(lines)
-
-
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    code = run(args[0] if args else "session-start")
-    sys.stdout.flush()
-    return code
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -164,7 +164,6 @@
     "cmd:work-close",
     "cmd:work-init",
     "cmd:workflow",
-    "hook:PreCompact",
     "hook:PreToolUse",
     "hook:SessionStart",
     "hook:Stop",
@@ -197,5 +196,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.9.13"
+  "version": "0.10.0"
 }

@@ -418,6 +418,42 @@ class LoopEvent:
     detail: str = ""
 
 
+# Commands whose exit code is fixed regardless of the project's state. Recording
+# one of them as gate evidence would turn "the agent ran a check" into "the
+# agent ran something that always succeeds".
+_NOOP_COMMANDS = frozenset({"true", ":", "exit 0", "/bin/true", "/usr/bin/true", "exit"})
+_NOOP_PROGRAMS = frozenset({"echo", "printf", "true", ":"})
+# Gates whose evidence must come from running the project's own checks.
+EXECUTED_GATES = frozenset({Gate.TESTED, Gate.LINTED})
+
+
+def is_noop_command(command: str) -> bool:
+    """True when ``command``'s exit code cannot reflect a failing check.
+
+    Either every part succeeds without checking anything (``true``,
+    ``echo ok``), or a no-op masks the real check's exit code
+    (``pytest || true``, ``pytest; exit 0``).
+    """
+    pieces = re.split(r"(&&|\|\||;|\n)", command)
+    parts = [
+        (op, part.strip()) for op, part in zip(["&&", *pieces[1::2]], pieces[0::2], strict=True)
+    ]
+    parts = [(op, part) for op, part in parts if part]
+    if not parts:
+        return True
+    if all(_is_noop(part) for _, part in parts):
+        return True
+    if any(op == "||" and _is_noop(part) for op, part in parts):
+        return True
+    last_op, last_part = parts[-1]
+    return last_op in {";", "\n"} and _is_noop(last_part)
+
+
+def _is_noop(part: str) -> bool:
+    words = part.split()
+    return part in _NOOP_COMMANDS or bool(words and words[0] in _NOOP_PROGRAMS)
+
+
 class Ledger:
     """Append-only run store for one project.
 
@@ -725,6 +761,12 @@ class Ledger:
         asymmetry is the whole mechanism: a model can claim a test passed, but it
         cannot produce a zero exit code from a failing suite.
         """
+        if gate in EXECUTED_GATES and is_noop_command(command):
+            raise LedgerError(
+                f"NOOP_COMMAND: {command!r} cannot fail, so it proves nothing. Record the "
+                f"command that actually checks {gate} (the test suite, the linter) without "
+                "masking its exit code."
+            )
         run = self.load(run_id)
         if run.schema_version >= 2 and run.plan_path is not None and gate != Gate.PLANNED:
             plan_problems = self.validate_plan(run_id)

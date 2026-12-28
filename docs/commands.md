@@ -79,7 +79,7 @@ from live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino gate status` | Show gate progress for a run without... |
 | `awino header` | Print the canonical A.W.I.N.O. |
 | `awino heal` | Diagnose a failing command, apply a known... |
-| `awino hook` | Inject confirmed project memory and... |
+| `awino hook` | Run one host hook and print its single... |
 | `awino install` | Install the persona and skills into every... |
 | `awino install-mode` | Install A.W.I.N.O. |
 | `awino install-refresh` | Repair drifted installer-owned skill copies. |

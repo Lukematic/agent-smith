@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -191,8 +192,14 @@ def test_launcher_finds_uv_in_local_bin_not_on_path(
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     monkeypatch.delenv("CONDA_PREFIX", raising=False)
 
+    # A root without a venv: in a synced checkout the launcher execs the venv's
+    # own CLI, so the fake uv would never be the one that answers.
+    launcher = tmp_path / "plugin" / "bin" / "awino"
+    launcher.parent.mkdir(parents=True)
+    shutil.copy2(REPO_ROOT / "bin" / "awino", launcher)
+
     result = subprocess.run(
-        [str(REPO_ROOT / "bin" / "awino"), "--version"],
+        [str(launcher), "--version"],
         capture_output=True,
         text=True,
     )

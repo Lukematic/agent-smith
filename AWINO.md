@@ -46,9 +46,10 @@ skip it and record why: `awino gate open ... --no-mission "<why>"` or
 
 ## 0. Session start
 
-One command. It prints the startup display, runs the session-start order (carried
-intent, next mission gap, next Seed, relevant lessons), and continues any open
-trip, so startup cannot be half-followed:
+Talk first. In Claude Code the hooks already bring the mission, open run and tasks
+into every message, and a brainstorm, a question or a small fix needs no startup
+command at all. For planned or multi-step work, one command picks up where things
+stand (carried intent, next mission gap, next Seed, relevant lessons, any open trip):
 
 ```bash
 awino best
@@ -64,12 +65,13 @@ If it prints `UPDATE AVAILABLE`, run `awino update` first and tell the human the
 version it reports. If it prints `AUTO_UPDATED`, the new version is already
 installed: tell the human and suggest a new chat to load it.
 
-Then read, in order:
+For that kind of work, read when they are relevant:
 
 1. `.awino/memory/lessons.md` — **binding rules that override your defaults.**
 2. `.awino/knowledge/REGISTRY.yaml` — the index. Index only, never chapter bodies.
 
-The primary startup display is a contract, not optional narration:
+`awino best` prints this display. Use it to orient yourself; show it to the human only
+when they ask where things stand:
 
 ```text
 Project: <path or unknown>

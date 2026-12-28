@@ -39,6 +39,7 @@ from awino.cli import (
 )
 from awino.enforce import (
     CONTRACTS,
+    EXECUTED_GATES,
     LOOPS,
     Gate,
     Ledger,
@@ -474,6 +475,12 @@ def gate_record(
     ledger = _ledger()
     if bool(cmd) == bool(attest):
         _echo("Provide exactly one of --cmd or --attest")
+        raise typer.Exit(2)
+    if attest and gate in EXECUTED_GATES:
+        _echo(
+            f"ATTEST_REFUSED  {gate} must be executed, not asserted. Run the project's own "
+            f'check: awino gate record {gate} --cmd "<command>"'
+        )
         raise typer.Exit(2)
 
     try:

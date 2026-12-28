@@ -1,6 +1,6 @@
 ---
 name: awino-visualize
-description: Create visual explanations and presentation content. Use for presentation openings, slide audits, memorable idea cards, persuasive talk outlines, diagrams, charts, visualizations, images, schematics, maps, dashboards, workflows, sequences, or visual comparisons. Prefer Mermaid in chat, then SVG or self-contained HTML when richer output materially improves understanding.
+description: Create a visual or presentation content the human asked for. Use when they ask for a diagram, chart, dashboard, schematic, map, image, flow, slides, a slide audit, a talk opening or a visual comparison, or ask to see or picture something. Not when they merely mention a chart, deck or graph, or want to talk something through. Prefer Mermaid in chat, then SVG or self-contained HTML when richer output materially improves understanding.
 ---
 
 # A.W.I.N.O. Visualize

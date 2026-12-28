@@ -26,6 +26,8 @@ def test_every_quiet_name_is_a_real_command() -> None:
 
 def _rows(output: str) -> set[str]:
     """Command names listed in a help screen (the first word of each row)."""
+    # Typer forces a colour terminal under GITHUB_ACTIONS; the names are the same.
+    output = re.sub(r"\x1b\[[0-9;]*m", "", output)
     return set(re.findall(r"^\W ([a-z][a-z0-9-]*)\s", output, re.M))
 
 

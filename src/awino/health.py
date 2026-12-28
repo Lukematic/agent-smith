@@ -426,7 +426,7 @@ def check_module_size(paths: AwinoPaths) -> Result:
         return _ok("module_size", "no src/awino package to measure, skipping")
     oversized: list[tuple[int, str]] = []
     for module in sorted(package.rglob("*.py")):
-        if "__pycache__" in module.parts:
+        if {"__pycache__", "_vendor"} & set(module.parts):
             continue
         count = len(module.read_text(encoding="utf-8", errors="replace").splitlines())
         if count > MAX_MODULE_LINES:
@@ -706,4 +706,31 @@ def check_release_drift(paths: AwinoPaths) -> Result:
     return _ok("release_drift", f"{count} commit(s) past {tag}")
 
 
-FAST_CHECKS = (*FAST_CHECKS, check_release_drift)
+def check_hooks_fired(paths: AwinoPaths) -> Result:
+    """Have the hooks really run in this project, and did any fail?
+
+    An installed plugin proves nothing: for months every hook died on machines
+    that could not download packages, and nothing said so."""
+    from awino import hookguard
+    from awino.paths import Workspace
+
+    calls = hookguard.heartbeats(Workspace.discover().state_root)
+    if not calls:
+        return _warn(
+            "hooks",
+            f"no hook has run in this project yet (A.W.I.N.O. at {paths.root})",
+            "start a new Claude Code session here, send one message, then run doctor again",
+        )
+    recent = calls[-50:]
+    failed = [c for c in recent if c.get("outcome") == "degraded"]
+    if failed:
+        return _warn(
+            "hooks",
+            f"{len(failed)} of the last {len(recent)} hook calls failed: {failed[-1].get('problem')}",
+            f"see {hookguard.ERROR_LOG} in the project's .awino folder",
+        )
+    last = {str(c.get("event")): str(c.get("at")) for c in recent}
+    return _ok("hooks", "firing; last " + ", ".join(f"{e} {t}" for e, t in sorted(last.items())))
+
+
+FAST_CHECKS = (*FAST_CHECKS, check_release_drift, check_hooks_fired)

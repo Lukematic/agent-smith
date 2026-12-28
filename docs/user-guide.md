@@ -731,16 +731,28 @@ explanation (mission first):
 - **Understanding requests route to Brain** ("help me understand my task",
   "explain this to my manager", "tell the story of these results").
 
+Since 0.10.0 A.W.I.N.O. reads the situation first and always fires:
+
+- **Say it any way you like.** Messy problem, idea or confusion: it says the problem
+  back simply, breaks it down, and asks the one question that matters, with no plan or
+  setup. Clear task: it does it. Quick question: it answers. It no longer tells you
+  about skills it is not using.
+- **Brainstorming is a conversation.** The report and speaker notes come only when you
+  ask for something to take away.
+- **Hooks need no download.** They used to wait on `uv` fetching packages and died
+  silently on a locked-down network. Now they run on any Python 3.11 or newer, and a
+  failure shows `AWINO DEGRADED` instead of nothing.
+- **Check it is firing:** `awino doctor --fast` shows when each hook last ran.
+
 Since 0.9.10 hooks are fast, measured on Windows against 0.9.9 (best of 5):
 
-- **Hooks skip the CLI.** The launcher syncs the locked environment once per
-  `uv.lock` change, then runs its Python directly instead of `uv run`, and
-  hooks run through `awino.hookrun` instead of importing every command. The
+- **Hooks skip the CLI.** They run from source instead of importing every
+  command. The
   prompt hook went from 1.11 s to 0.57 s, Stop from 1.22 s to 0.61 s, and
   session start from 1.11 s to 0.56 s. `awino hook <event>` runs the same
   code, and a test checks both print the same bytes.
-- **Idle PreToolUse costs almost nothing.** In a project without
-  `.awino/project.yaml` the tool-call hook has nothing to check, so the
+- **Idle PreToolUse costs almost nothing.** In a project with no
+  `.awino/project.yaml` and no open run the tool-call hook has nothing to check, so the
   launcher exits before Python starts: 1.19 s to 0.19 s per Bash, Edit or
   Write call. With a confirmed project it runs and takes about 0.48 s.
 - **Docs coverage checks only A.W.I.N.O.'s own docs.** `awino buddy` used to
@@ -775,7 +787,8 @@ Expect the controller to:
 | Header shows the same mode every time | Update the plugin, then check `/plugin` and `/hooks`; compare with `awino header --prompt "<message>"`. |
 | A request routes to the wrong skill, or to none when it needs one | Add it to your labelled eval, run `awino reflect --labels`, and change intent phrases only if the holdout score improves. |
 | `UNDERSTAND_FIRST` on plan approve | Run `awino understand`, answer the brief with the agent, then `awino understand confirm --by human --quote "<your words>"`. Or skip it with `awino understand waive`. |
-| Hooks feel slow | Time one: `Measure-Command { '{}' \| awino hook prompt }`. Over a second means the fast path is off: check `.venv/.awino-synced` exists in the plugin folder, or run `awino update`. |
+| Hooks feel slow | Time one: `Measure-Command { '{}' \| awino hook prompt }`. Over a second usually means the plugin has no `.venv` and is searching for a Python: run any `awino` command once to build it. |
+| `AWINO DEGRADED` appears | That hook failed and its checks did not run. The reason is in the message and in `.awino/hook-errors.log`. |
 | `awino buddy` lists many `DOCS_COVERAGE` lines | Update to 0.9.10; earlier versions checked your project's `docs/` for A.W.I.N.O.'s own commands. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |

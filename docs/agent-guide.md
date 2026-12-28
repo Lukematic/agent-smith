@@ -51,12 +51,12 @@ reroutes to remediation, or asks one clarifying question.
 honestly rather than assumed:**
 
 - **Claude Code** has an installed `UserPromptSubmit` hook (`hooks/hooks.json`)
-  that runs `awino hook prompt` on every prompt. The handler records the prompt,
-  detects repeated questions, and injects the dispatch routing verdict
-  (`MATCHED <skill>` / `ROUTING <confidence>`) plus any stance switch the
-  message calls for. It is advisory: it never spawns - budget confirmation is
-  mandatory and a hook has nobody to confirm it - so executing the matched
-  skill still requires `awino dispatch` or `awino floor open`.
+  that runs `awino hook prompt` on every prompt. It adds the mission, open run
+  and tasks, tells the model to read the situation before acting, and offers at
+  most a quiet keyword hint. The model picks the skill from its description. It
+  is advisory: it never spawns - budget confirmation is mandatory and a hook has
+  nobody to confirm it - so handing off a task still requires `awino dispatch`
+  or `awino floor open`.
 - **Kilo and Roo do not load that hook at all.** Dispatch there depends on the
   persona calling `awino best` explicitly - one compliance point instead of
   the twenty-row routing table it replaces, but still a point that can be

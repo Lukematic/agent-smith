@@ -12,8 +12,9 @@ Two parts, both deterministic:
     mission, the open run's objective, the in-progress and next tasks by
     priority, and the tracker state.
   - ``due``: at most ONE question trigger per turn, highest first:
-    correction -> mission -> tracker -> plan -> cadence. The Stop hook
-    (``awino.stop_guard``) refuses to end a turn whose trigger went unasked.
+    correction -> mission -> tracker -> plan -> cadence. Only
+    "understand" (an open run waiting on its brief) holds the turn at Stop;
+    the rest guide the reply without interrupting the conversation.
 """
 
 from __future__ import annotations
@@ -30,15 +31,21 @@ STATE_FILE = "focus-state.json"
 # A checkpoint question after this many turns in which the agent asked nothing.
 QUIZ_EVERY = 5
 # Modes where the work is being shaped: a misunderstanding here costs the most.
-PLAN_MODES = frozenset({"deep-plan", "build", "brain", "discover", "research", "ask"})
+PLAN_MODES = frozenset({"deep-plan", "build"})
+# Modes where the human is still making sense of something. Their question must
+# be about *their* problem, never about A.W.I.N.O.'s own setup.
+UNDERSTAND_MODES = frozenset({"brain", "discover"})
 NEXT_SHOWN = 3
 
 # Anchored at the start: "no, ...", "that's not it", "I meant ...". Only the
 # opening of a message reads as a correction; "no" mid-sentence does not.
 _CORRECTION = re.compile(
-    r"^\s*(no\b|nope\b|not (that|this|what)\b|that'?s not\b|thats not\b|wrong\b|"
-    r"i (said|meant|asked)\b|actually\b|stop\b|you (missed|forgot|ignored|didn'?t)\b|"
-    r"that'?s wrong|not quite\b)",
+    r"^\s*(no\b(?!\s*(problem|worries|rush|need|thanks|thank|idea|hurry|biggie|clue)\b)|"
+    r"nope\b(?!,?\s*(all good|thanks|that'?s (it|all|fine|good)))|not (that|this|what)\b|"
+    r"that'?s not\b|thats not\b|wrong\b|i (said|meant|asked)\b|"
+    r"actually\b(?!,?\s*(that'?s|thats|this is|it'?s|its|i) (\w+ )?(great|good|fine|perfect|nice|love|like))|"
+    r"stop (doing|saying|asking|adding|making|telling|using|that|it)\b|"
+    r"you (missed|forgot|ignored|didn'?t)\b|that'?s wrong|not quite\b)",
     re.I,
 )
 
@@ -233,11 +240,12 @@ def block(f: Focus) -> list[str]:
             lines.append(f"       next:    {upcoming}  ({f.open_count} open)")
     else:
         lines.append("       tasks:   not tracked (no Seeds tracker in this project)")
-    lines.append(
-        "Serve the mission: say in one line how this reply moves the current task. If the "
-        "request is off-mission, say so and offer to park it as a task. When a task is done "
-        "and verified, close it (awino work-close <id>) and name the next one by priority."
-    )
+    if f.mission or f.run_id or f.now:
+        lines.append(
+            "Keep the reply moving this forward without announcing it. If the request clearly "
+            "belongs elsewhere, offer to park it as a task. When a task is done and verified, "
+            "close it (awino work-close <id>) and name the next one."
+        )
     return lines
 
 
@@ -306,6 +314,12 @@ def due(text: str, mode: str, f: Focus, state: FocusState) -> Quiz | None:
             "tracker",
             'Multi-step work with no task tracker. Ask once: "Track these tasks in Seeds '
             'here so we can see what is done and what is next?" (yes -> awino work-init --confirm)',
+        )
+    if mode in UNDERSTAND_MODES:
+        return Quiz(
+            "problem",
+            "They are working something out. End with the ONE question about their problem "
+            "whose answer would change what you do next.",
         )
     if planning:
         return Quiz(

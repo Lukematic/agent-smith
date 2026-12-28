@@ -182,13 +182,34 @@ awino doctor --record
 
 ---
 
+## Where it fires (Claude Code)
+
+`hooks/hooks.json` runs `bin/awino hook <event>` for SessionStart,
+UserPromptSubmit, PreToolUse and Stop. The launcher runs the hook from source on the
+plugin's venv Python if there is one, else any Python 3.11 or newer it finds. It never
+syncs, downloads or waits on a network. `awino.hookguard` guarantees one valid reply
+and appends a line to `.awino/hooks.jsonl`, which `awino doctor` reads to show when each
+hook last ran.
+
+- **PreToolUse** denies production edits during an unauthorized bugfix run, in any
+  project (Edit, Write, MultiEdit, NotebookEdit, and Bash redirections, `tee`,
+  `sed -i`). In a human-confirmed project it also denies branch names and commits that
+  break its workflow. Bash is parsed per segment, so `git -C . commit` and
+  `cd x && git checkout -b y` are seen.
+- **Stop** sends work back once when the turn edited files, or ran commands and claims
+  to be finished, while the open run is missing proof. It names the missing gates and
+  their commands. Talking, planning and asking you a question are never interrupted; a
+  human pause is respected; and one session is sent back at most three times.
+- **Failures are loud, not fatal.** A crash shows `AWINO DEGRADED` with the reason,
+  writes `.awino/hook-errors.log`, and lets the session continue. A decided deny holds.
+
 ## Honest limits
 
 - **Attestations are trust.** `--attest` records a claim with no execution behind
-  it. They are labelled, and gates that matter should use `--cmd`.
-- **A gate is only as good as its command.** `--cmd "echo ok"` satisfies `tested`.
-  The ledger records that the command was `echo ok`, so review catches it, but the
-  mechanism does not judge command quality.
+  it. They are labelled, and `tested` and `linted` refuse them outright.
+- **A gate is only as good as its command.** `tested` and `linted` refuse commands
+  that cannot fail (`true`, `:`, `exit 0`, bare `echo`, `pytest || true`). Beyond that, the ledger
+  records the command so review can judge it; the mechanism does not.
 - **Scope and weakening checks need git.** Without `--diff-base` they skip rather
   than fail, and skipping is visible in the output.
 - **This does not make an agent smart.** It makes an agent unable to claim

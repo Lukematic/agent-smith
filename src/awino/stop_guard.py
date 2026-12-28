@@ -2,11 +2,12 @@
 
 Through 0.9.6 the prompt hook only *suggested* "load skill X". Nothing checked,
 so whether a mode fired depended on the model noticing one injected line. This
-module makes two checks mechanical:
+module makes these checks mechanical:
 
   - skill: a routed skill (or one of a tie) was loaded with the Skill tool;
-  - quiz: when a question trigger was due (see ``awino.focus``), the reply
-    asked the human something.
+  - quiz: when an open run waits on its brief (see ``awino.focus``), the reply
+    asked the human something. Other due questions are guidance only;
+  - proof: work called finished has evidence for the open run's gates.
 
 Three hard limits keep it from becoming worse than the problem it fixes:
 
@@ -18,6 +19,7 @@ Three hard limits keep it from becoming worse than the problem it fixes:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROUTED_FILE = "routed-skill.json"
@@ -149,7 +151,11 @@ def question_asked(blocks: list[dict]) -> str | None:
     texts = [str(b.get("text") or "") for b in blocks if b.get("type") == "text"]
     if not texts:
         return None
-    tail = texts[-1].rstrip()[-QUESTION_TAIL_CHARS:]
+    # A bold question in the closing paragraph is asked, whatever follows it.
+    bold = re.findall(r"\*\*([^*]+\?)\*\*", texts[-1].rstrip().rsplit("\n\n", 1)[-1])
+    if bold:
+        return bold[-1].strip()
+    tail = _CODE_OR_URL.sub(" ", texts[-1]).rstrip()[-QUESTION_TAIL_CHARS:]
     if "?" not in tail:
         return None
     # The reply must END on the question: "Is it A? Here is the plan." asked
@@ -207,7 +213,10 @@ def decide(
                 "state in one line why none applies to this request."
             ),
         }
-    if quiz and question_asked(blocks) is None:
+    # Only the brief that a tracked run is waiting on holds the turn. Any other
+    # due question is guidance: forcing it turned "what time is it" and "no
+    # problem, thanks" into interrogations.
+    if quiz and quiz.get("trigger") == "understand" and question_asked(blocks) is None:
         return {
             "decision": "block",
             "reason": (
@@ -217,6 +226,81 @@ def decide(
             ),
         }
     return None
+
+
+MAX_FINISH_BLOCKS = 3
+FINISH_BLOCK = "stop-block"
+_EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
+_CLAIMS_DONE = re.compile(
+    r"\b(done|complete[d]?|finished|fixed|implemented|all set|ready to (use|go|merge))\b", re.I
+)
+_AWINO_COMMAND = re.compile(r"\s*(\S*/)?awino(\.cmd|\.ps1)?(\s|\"|$)")
+_CODE_OR_URL = re.compile(r"```.*?```|`[^`]*`|https?://\S+", re.S)
+_QUESTION = re.compile(r"\w[\"')\]]*\?([\s*_)\"']|$)")
+_GATE_HINTS = {
+    "tested": 'awino gate record tested --cmd "<the project\'s test command>"',
+    "linted": 'awino gate record linted --cmd "<the project\'s lint command>"',
+    "tests_not_weakened": "awino gate check --diff-base <base branch>",
+    "scope_respected": "awino gate check --diff-base <base branch>",
+    "reviewed": "awino gate review --verdict approved --by <reviewer>",
+    "understood": "awino understand",
+    "explained": "awino explain",
+}
+
+
+def unfinished(payload: dict, state_root: Path, blocks: list[dict]) -> dict | None:
+    """Send work back once when it is called done while the open run is not.
+
+    Only a turn that edited files, or ran commands and claims to be finished,
+    is checked, so talking, planning and asking the human are never interrupted. A human
+    pause is respected, and a session is sent back at most three times."""
+    from awino.enforce import Ledger, TerminalState, adjudicate
+
+    if payload.get("stop_hook_active") or question_asked(blocks):
+        return None
+    calls = [b for b in blocks if b.get("type") == "tool_use"]
+    edited = any(b.get("name") in _EDIT_TOOLS for b in calls)
+    ran = any(
+        b.get("name") == "Bash"
+        and not _AWINO_COMMAND.match(str((b.get("input") or {}).get("command") or ""))
+        for b in calls
+    )
+    texts = [str(b.get("text") or "") for b in blocks if b.get("type") == "text"]
+    closing = texts[-1].rstrip().rsplit("\n\n", 1)[-1] if texts else ""
+    if _QUESTION.search(_CODE_OR_URL.sub(" ", closing)):
+        return None  # waiting on the human, even if a sentence follows the question
+    if not edited and not (ran and texts and _CLAIMS_DONE.search(texts[-1])):
+        return None
+    ledger = Ledger(state_root)
+    current = ledger.inspect_current()
+    if current.status != "active" or current.run is None:
+        return None
+    run = current.run
+    if run.terminal_state == str(TerminalState.PAUSED):
+        return None
+    verdict = adjudicate(run, ledger.evidence(run.run_id))
+    if verdict.can_close:
+        return None
+    session = str(payload.get("session_id") or "")
+    earlier = ledger.artifacts(run.run_id, FINISH_BLOCK)
+    if sum(item.payload.get("session") == session for item in earlier) >= MAX_FINISH_BLOCKS:
+        return None
+    open_gates = [*verdict.failing, *verdict.missing]
+    ledger.append_artifact(
+        run.run_id, FINISH_BLOCK, "hook", {"session": session, "gates": open_gates}
+    )
+    steps = [f"  {g}: {_GATE_HINTS.get(g, f'awino gate record {g} ...')}" for g in open_gates]
+    return {
+        "decision": "block",
+        "reason": "\n".join(
+            [
+                f'[awino] Not finished: "{run.objective[:80]}" has no proof yet for:',
+                *steps,
+                "Do these for real, then run 'awino gate close'. If something is blocked or "
+                "needs the human, tell them plainly what is unproven instead of calling it done.",
+            ]
+        ),
+    }
 
 
 def skill_missed(routed: dict | None, blocks: list[dict]) -> str | None:

@@ -3,7 +3,7 @@
 Hooks fire on every prompt, reply and tool call. 0.9.9 paid ~1.1 s per hook:
 `uv run` re-checked the environment and every hook imported the whole CLI.
 These tests pin the fast path: the launcher execs the locked venv directly,
-hooks run through `awino.hookrun` (no CLI import), PreToolUse skips Python
+hooks run from source through `bin/awino_hook.py` (no CLI import, no sync), PreToolUse skips Python
 where it has nothing to check, and both entry points print the same bytes.
 """
 
@@ -93,7 +93,7 @@ def test_fast_path_and_cli_hook_print_the_same_bytes(
         payload = {**payload, "transcript_path": str(_transcript(tmp_path))}
     runs = {}
     for name, command in {
-        "hookrun": [sys.executable, "-m", "awino.hookrun", event],
+        "hookrun": [sys.executable, str(ROOT / "bin" / "awino_hook.py"), event],
         "cli": [sys.executable, "-m", "awino.cli", "hook", event],
     }.items():
         project = _project(tmp_path, name)
@@ -118,7 +118,7 @@ def test_hook_output_survives_characters_the_console_code_page_lacks(tmp_path: P
         ("session-start", {"session_id": "s1"}),
     ):
         result = subprocess.run(
-            [sys.executable, "-m", "awino.hookrun", event],
+            [sys.executable, str(ROOT / "bin" / "awino_hook.py"), event],
             cwd=project,
             input=json.dumps(payload).encode(),
             capture_output=True,
@@ -243,13 +243,27 @@ def test_launcher_resyncs_when_the_lock_changes(tmp_path: Path) -> None:
     assert _syncs(log) == 2
 
 
+def _fake_venv(plugin: Path) -> None:
+    python = plugin / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b'#!/bin/sh\necho "PY $*"\n')
+    python.chmod(0o755)
+
+
+def _ran_hook(result: subprocess.CompletedProcess[str], event: str) -> bool:
+    """The venv Python got the plugin's own hook script. Git Bash spells the
+    same path /c/..., so compare from the plugin folder down."""
+    out = result.stdout.strip().replace("\\", "/")
+    return out.startswith("PY ") and out.endswith(f"/plugin/bin/awino_hook.py {event}")
+
+
 @needs_sh
-def test_launcher_runs_hooks_through_hookrun_with_the_venv_active(tmp_path: Path) -> None:
-    plugin, _log, env = _fake_plugin(tmp_path)
+def test_hooks_use_the_venv_python_and_never_sync(tmp_path: Path) -> None:
+    plugin, log, env = _fake_plugin(tmp_path)
+    _fake_venv(plugin)
     result = _launch(plugin, env, "hook", "prompt")
-    out = result.stdout.strip()
-    assert out.startswith("PY -m awino.hookrun prompt VENV="), out + result.stderr
-    assert out.rstrip("/\\").endswith(".venv")
+    assert _ran_hook(result, "prompt"), result.stdout + result.stderr
+    assert not log.exists()  # uv was never called: nothing to download, nothing to wait on
 
 
 @needs_sh
@@ -263,8 +277,9 @@ def test_idle_pre_tool_hook_does_not_start_python(tmp_path: Path) -> None:
     project = Path(env["AWINO_PROJECT"])
     (project / ".awino").mkdir()
     (project / ".awino" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
+    _fake_venv(plugin)
     active = _launch(plugin, env, "hook", "pre-tool")
-    assert active.stdout.startswith("PY -m awino.hookrun pre-tool"), active.stdout + active.stderr
+    assert _ran_hook(active, "pre-tool"), active.stdout + active.stderr
 
 
 @needs_sh
@@ -273,5 +288,6 @@ def test_idle_pre_tool_hook_still_runs_for_a_legacy_smith_project(tmp_path: Path
     project = Path(env["AWINO_PROJECT"])
     (project / ".smith").mkdir()
     (project / ".smith" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
+    _fake_venv(plugin)
     result = _launch(plugin, env, "hook", "pre-tool")
-    assert result.stdout.startswith("PY -m awino.hookrun pre-tool"), result.stdout + result.stderr
+    assert _ran_hook(result, "pre-tool"), result.stdout + result.stderr

@@ -49,7 +49,9 @@ class TestHookInjectsRouting:
         # "MATCHED ... run awino dispatch" line that used to follow it is gone.
         result = _hook("pytest is failing with a ValueError in the loader", _project(tmp_path))
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "load skill awino:awino-debug" in result.stdout
+        assert "Keyword hint, ignore it silently if it does not fit: awino:awino-debug." in (
+            result.stdout
+        )
         assert "MATCHED" not in result.stdout
 
     def test_an_unroutable_prompt_is_answered_directly(self, tmp_path: Path) -> None:
@@ -190,12 +192,7 @@ class TestSessionStartSurvivesCompaction:
         assert "append-only" in out  # the unresolved question came back
         assert "awino-debug" in out  # the carried intent came back
 
-    def test_precompact_event_is_accepted_and_dumps_state(self, tmp_path: Path) -> None:
-        project = _project(tmp_path)
-        sid = "sess-compact-2"
-        self._hook(
-            "prompt", {"session_id": sid, "prompt": "never delete the lessons file"}, project
-        )
-        out = self._hook("pre-compact", {"session_id": sid}, project)
-        assert "PRECOMPACT" in out
-        assert "never delete the lessons file" in out
+    def test_a_retired_precompact_hook_is_silent(self, tmp_path: Path) -> None:
+        # Older settings may still fire it. SessionStart re-injects after compaction.
+        out = self._hook("pre-compact", {"session_id": "s"}, _project(tmp_path))
+        assert out == ""
