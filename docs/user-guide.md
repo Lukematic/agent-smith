@@ -673,6 +673,25 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
+
+- **Hints.** The prompt hook watches what you type over time and gives the model
+  at most one hint per turn: a problem you keep hitting (three times in two
+  weeks), a choice going round in circles, a step that is hard to undo, a
+  meeting coming up, or a past decision due for review. It answers your request
+  first, then adds a sentence or two.
+- **Limits.** Each kind shows once per session, at least five turns apart, and
+  never while another question is open. A kind you ignore three times goes quiet for
+  two weeks. Say "stop the hints" or run `awino nudge off`; `awino nudge on`
+  brings them back.
+- **`awino-decide`** works through a choice with first principles, inversion and
+  second-order thinking, then gives one recommendation and the smallest test.
+- **`awino-kaizen`** finds the one bottleneck, makes one small change and checks it.
+- **`awino checkback`** saves a decision or change with what you expect and a day
+  to look. The hook brings it up then, and `awino checkback list` shows how
+  often your calls came out right.
+- Hints read your messages in this project's `.awino/` folder, on your machine only.
+
 Since 0.9.13 the default surface is about your work, not the machinery:
 
 - **Quieter help.** 23 commands the mission audit (`docs/mission-audit.md`)

@@ -70,6 +70,8 @@ _CLASS_FOR_SKILL: dict[str, str] = {
     "awino-config-review": "research",
     "awino-visualize": "question",
     "awino-critique": "question",
+    "awino-decide": "question",
+    "awino-kaizen": "question",
     "awino-brain": "question",
     "awino-deepplan": "question",
     "awino-memory": "question",

@@ -34,6 +34,9 @@
     "cmd:brief",
     "cmd:buddy check",
     "cmd:buddy health",
+    "cmd:checkback add",
+    "cmd:checkback close",
+    "cmd:checkback list",
     "cmd:clean",
     "cmd:config-review",
     "cmd:context",
@@ -120,6 +123,7 @@
     "cmd:mission",
     "cmd:mode-status",
     "cmd:note",
+    "cmd:nudge",
     "cmd:onboard",
     "cmd:pit",
     "cmd:plan",
@@ -176,10 +180,12 @@
     "skill:awino-consult",
     "skill:awino-critique",
     "skill:awino-debug",
+    "skill:awino-decide",
     "skill:awino-deepplan",
     "skill:awino-delegate",
     "skill:awino-discover",
     "skill:awino-evidence",
+    "skill:awino-kaizen",
     "skill:awino-memory",
     "skill:awino-ralph",
     "skill:awino-reproducibility",
@@ -196,5 +202,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.10.0"
+  "version": "0.11.0"
 }

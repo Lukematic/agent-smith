@@ -45,6 +45,8 @@ def choose(request: str, skill: str, verify: str | None, scope: list[str]) -> Lo
         "awino-consult",
         "awino-visualize",
         "awino-critique",
+        "awino-decide",
+        "awino-kaizen",
         "awino-memory",
     }:
         return LoopChoice("direct", f"prompt rung, {skill} answers directly", rung)

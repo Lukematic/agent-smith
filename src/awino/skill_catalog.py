@@ -385,6 +385,29 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             _STRONG + 12,
         ),
     ),
+    # A choice between real options, or whether to do a thing at all.
+    "awino-decide": (
+        (
+            r"\b(torn between|can'?t decide|(help me|need to) (decide|choose|make a decision)|"
+            r"should (i|we) [^.?!]{3,90}\bor (not|just|wait|stay|keep|should|stick|\w+ \w+)\b|"
+            r"pros and cons|is it worth (it|\w+ing)|which (option|one) should (i|we)|"
+            r"(hard|tough|big) decision|second[- ]order (effects?|thinking|consequences)|mental models?|"
+            r"what would you do in my (place|position|shoes))\b",
+            _STRONG + 5,
+        ),
+    ),
+    # How the work gets done, not one bug in it.
+    "awino-kaizen": (
+        (
+            r"\b(kaizen|continuous(ly)? improve\w*|bottlenecks?|"
+            r"what('?s| is) (slowing (me|us|this|it|things|everything) down|taking (me |us )?so long)|"
+            r"(speed up|streamline|improve) (my|our|the|this|how (i|we)) (\w+ ){0,3}(process|workflow|routine|work)|"
+            r"(process|workflow|routine) (is|takes|feels|has become) (\w+ )?(slow|long|forever|painful|clunky|tedious|messy)|"
+            r"(process|workflow|routine) (so|too) (slow|long|painful|clunky|tedious|messy)|"
+            r"wast(e|es|ing) (so much |too much |a lot of )?time)\b",
+            _STRONG + 5,
+        ),
+    ),
     "awino-visualize": (
         # Asking for a picture, not mentioning one: "the plot looks wrong" and
         # "whats in the deck folder" are not requests to draw anything.
@@ -604,10 +627,12 @@ SKILL_MODES: dict[str, str] = {
     "awino-consult": "consult",
     "awino-critique": "critique",
     "awino-debug": "debug",
+    "awino-decide": "decide",
     "awino-deepplan": "deep-plan",
     "awino-delegate": "build",
     "awino-discover": "discover",
     "awino-evidence": "research",
+    "awino-kaizen": "improve",
     "awino-memory": "memory",
     "awino-ralph": "build",
     "awino-reproducibility": "research",

@@ -196,7 +196,9 @@ SITUATION = (
     "plain words, simplify it, break it into two to four parts, and ask the one question that "
     "matters most (awino:awino-brain helps); no plan or code yet. A clear task: do it, loading "
     "the one awino skill that truly fits, if any. A quick question: just answer. "
-    "Choose silently: never mention skills, modes or routing you did not use."
+    "Choose silently: never mention skills, modes or routing you did not use. "
+    "If you can see something they have not (a risk, a simpler way, a pattern), do what they asked, "
+    "then say it in one line without waiting to be asked; never twice."
 )
 
 

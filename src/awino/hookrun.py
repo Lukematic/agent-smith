@@ -159,6 +159,10 @@ def _run(event: str) -> int:
             if prompt_text:
                 fstate = focus_mod.load_state(workspace.state_root, session_id)
                 quiz = focus_mod.due(prompt_text, facts.mode, current, fstate)
+                hint = _hint(workspace.state_root, session_id, prompt_text, facts.skill, quiz)
+                if hint is not None:
+                    parts.append(f"TAKE THE LEAD: {hint.instruction}")
+                    quiz = None  # one agenda per turn
                 focus_mod.save_state(workspace.state_root, focus_mod.note_prompt(fstate, quiz))
                 if quiz is not None:
                     parts.append(f"QUESTION DUE ({quiz.trigger}): {quiz.instruction}")
@@ -269,6 +273,22 @@ def _run(event: str) -> int:
         return 0
     _echo(f"unknown hook event {event!r}")
     return 2
+
+
+def _hint(state_root, session_id: str, prompt: str, skill: str | None, quiz):
+    """The nudge for this turn, if any. A broken hint never costs the reply."""
+    from awino import nudge
+
+    try:
+        return nudge.pick(
+            prompt,
+            skill=skill,
+            quiz=quiz.trigger if quiz else None,
+            state_root=state_root,
+            session_id=session_id,
+        )
+    except Exception as exc:
+        return nudge.Nudge("error", f"skip the hint; hints failed ({exc}). Tell the human once.")
 
 
 def _self_checks(workspace) -> None:

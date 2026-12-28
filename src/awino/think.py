@@ -1,6 +1,6 @@
 """Critical thinking modes: the executable form of "challenge assumptions".
 
-Ten named ways of thinking, each with a prompt template (the structure of
+Twelve named ways of thinking, each with a prompt template (the structure of
 the thinking), a structural validator (the required output sections), and a
 working-memory destination. Thinking that doesn't land in memory didn't
 happen: recording a mode's output writes its insights to facts.md or
@@ -30,6 +30,8 @@ The rest are genuinely new -- no stance covers them:
 - uncomfortable:  ask the avoided question, then answer it straight
 - thought-experiment: push one variable to the extreme, read what it reveals
 - simplify:       strip to the minimal variables, solve using only those
+- inversion:      what would guarantee failure, and which of it is already true
+- second-order:   what the result causes, and what that causes
 - recommend:      the edge-detector contract -- a recommendation is a call
                 plus evidence plus a quantified edge, with no-action as the
                 default; an action call without a measured edge is refused
@@ -261,6 +263,51 @@ MODES: tuple[Mode, ...] = (
             ("facts", ("facts",)),
             ("assumptions", ("assumptions",)),
             ("rebuild from facts", ("rebuild from facts", "rebuild", "rebuilt")),
+        ),
+    ),
+    Mode(
+        "inversion",
+        "before a hard-to-undo step: ask what would guarantee failure, then avoid that",
+        None,
+        "decisions",
+        (
+            "## Guaranteed failure\n"
+            "Turn the goal upside down. Name at least three things that would\n"
+            "make it fail for certain. Number them.\n"
+            "\n"
+            "## Already true\n"
+            "Which of those are already happening, or likely? Say how you know.\n"
+            "\n"
+            "## Avoid these\n"
+            "The one or two things to stop or prevent first, and how."
+        ),
+        (
+            ("guaranteed failure", ("guaranteed failure", "guarantee failure")),
+            ("already true", ("already true", "already happening")),
+            ("avoid these", ("avoid these", "what to avoid")),
+        ),
+    ),
+    Mode(
+        "second-order",
+        "when a choice looks obviously good: follow what it causes, and what that causes",
+        None,
+        "decisions",
+        (
+            "## First result\n"
+            "What happens right away if this works.\n"
+            "\n"
+            "## And then what\n"
+            "What that causes: who reacts, what gets easier, what gets worse.\n"
+            "Go at least two steps on. Number them.\n"
+            "\n"
+            "## Still worth it\n"
+            "Given the later effects, does the choice still hold? Say yes or no\n"
+            "and what would change the answer."
+        ),
+        (
+            ("first result", ("first result", "first-order", "first order")),
+            ("and then what", ("and then what", "second-order", "second order")),
+            ("still worth it", ("still worth it", "verdict")),
         ),
     ),
     Mode(
@@ -647,6 +694,22 @@ def _validate_thought_experiment(_mode: Mode, text: str) -> list[str]:
     return missing
 
 
+def _validate_inversion(_mode: Mode, text: str) -> list[str]:
+    missing, bodies = _require_sections(_mode, text)
+    entries = _entries(bodies.get("guaranteed failure", ""))
+    if not missing and len(entries) < 3:
+        missing.append(f"inversion names {len(entries)} ways to fail; at least 3 required")
+    return missing
+
+
+def _validate_second_order(_mode: Mode, text: str) -> list[str]:
+    missing, bodies = _require_sections(_mode, text)
+    entries = _entries(bodies.get("and then what", ""))
+    if not missing and len(entries) < 2:
+        missing.append(f"second-order follows {len(entries)} later effects; at least 2 required")
+    return missing
+
+
 def _validate_first_principles(_mode: Mode, text: str) -> list[str]:
     # The research breakdown requirement in mode form: facts separated from
     # assumptions, then a rebuild from the facts alone.
@@ -693,6 +756,8 @@ _VALIDATORS = {
     "uncomfortable": _validate_uncomfortable,
     "thought-experiment": _validate_thought_experiment,
     "first-principles": _validate_first_principles,
+    "inversion": _validate_inversion,
+    "second-order": _validate_second_order,
     "assumption-destroyer": _validate_assumption_destroyer,
     "simplify": _validate_simplify,
     "recommend": _validate_recommend,

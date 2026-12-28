@@ -96,6 +96,16 @@ HELD_OUT: dict[str, tuple[str, str, str]] = {
         "migrate the app from flask to fastapi",
         "implement CSV export for reports",
     ),
+    "decide": (
+        "should we hire a contractor or wait until spring",
+        "i am torn between the two job offers",
+        "help me choose a vendor for this",
+    ),
+    "kaizen": (
+        "our release process is painful, where is the bottleneck",
+        "what is slowing me down every week",
+        "streamline how we do the monthly report workflow",
+    ),
     "self-update": (
         "refresh your knowledge base",
         "update the chapter registry against upstream",
@@ -113,7 +123,7 @@ HELD_OUT: dict[str, tuple[str, str, str]] = {
     ),
 }
 
-FLOOR = 45  # 42 of 54 before awino-critique; same 78% ratio of 57
+FLOOR = 50  # same 78% ratio as before, now of 63
 CASES = [(f"awino-{skill}", text) for skill, texts in HELD_OUT.items() for text in texts]
 
 
@@ -127,7 +137,7 @@ def catalog() -> SkillCatalog:
 
 
 def test_held_out_set_covers_every_bundled_skill_three_times() -> None:
-    assert len(CASES) == 57
+    assert len(CASES) == 63
     on_disk = {p.name for p in (ROOT / "skills").iterdir() if p.is_dir()}
     assert {skill for skill, _ in CASES} == on_disk
 

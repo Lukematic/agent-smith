@@ -11,7 +11,7 @@
       "name": "awino",
       "source": "./",
       "description": "Agentic workflow orchestration with explicit plans, evidence, and completion gates.",
-      "version": "0.10.0",
+      "version": "0.11.0",
       "author": {
         "name": "Luke Awino"
       },
@@ -28,6 +28,8 @@
         "./skills/awino-consult",
         "./skills/awino-delegate",
         "./skills/awino-critique",
+        "./skills/awino-decide",
+        "./skills/awino-kaizen",
         "./skills/awino-debug",
         "./skills/awino-discover",
         "./skills/awino-evidence",

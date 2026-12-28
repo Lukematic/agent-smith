@@ -270,6 +270,7 @@ from awino.cli import (  # noqa: E402
     knowledge,
     loopctl,
     maintain,
+    nudge,
     project,
     proof,
     release,
@@ -280,6 +281,7 @@ from awino.cli import (  # noqa: E402
 app.add_typer(brain.brain_app, name="brain")
 app.add_typer(deepplan.deepplan_app, name="deepplan")
 app.add_typer(buddy.buddy_app, name="buddy")
+app.add_typer(nudge.checkback_app, name="checkback")
 app.add_typer(loopctl.loop_app, name="loop")
 app.add_typer(proof.proof_app, name="proof")
 app.add_typer(release.release_app, name="release")
@@ -330,6 +332,7 @@ def _quiet(typer_app: typer.Typer, prefix: str = "") -> None:
 _quiet(app)
 
 del (
+    nudge,
     brain,
     brief,
     critique,

@@ -108,5 +108,5 @@ def test_active_surfaces_have_no_unclassified_smith_branding() -> None:
 def test_canonical_skill_set_contains_only_eighteen_awino_skills() -> None:
     # Name kept from 0.9.11 so the history stays one test; 0.9.12 added awino-critique.
     canonical = sorted(path.parent.name for path in ROOT.glob("skills/awino-*/SKILL.md"))
-    assert len(canonical) == 19  # awino-critique added in 0.9.12
+    assert len(canonical) == 21  # awino-decide and awino-kaizen added in 0.11.0
     assert all(name.startswith("awino-") for name in canonical)
