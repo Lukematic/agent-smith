@@ -250,13 +250,19 @@ def _fake_venv(plugin: Path) -> None:
     python.chmod(0o755)
 
 
+def _ran_hook(result: subprocess.CompletedProcess[str], event: str) -> bool:
+    """The venv Python got the plugin's own hook script. Git Bash spells the
+    same path /c/..., so compare from the plugin folder down."""
+    out = result.stdout.strip().replace("\\", "/")
+    return out.startswith("PY ") and out.endswith(f"/plugin/bin/awino_hook.py {event}")
+
+
 @needs_sh
 def test_hooks_use_the_venv_python_and_never_sync(tmp_path: Path) -> None:
     plugin, log, env = _fake_plugin(tmp_path)
     _fake_venv(plugin)
     result = _launch(plugin, env, "hook", "prompt")
-    script = plugin / "bin" / "awino_hook.py"
-    assert result.stdout.strip() == f"PY {script} prompt", result.stdout + result.stderr
+    assert _ran_hook(result, "prompt"), result.stdout + result.stderr
     assert not log.exists()  # uv was never called: nothing to download, nothing to wait on
 
 
@@ -273,9 +279,7 @@ def test_idle_pre_tool_hook_does_not_start_python(tmp_path: Path) -> None:
     (project / ".awino" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
     _fake_venv(plugin)
     active = _launch(plugin, env, "hook", "pre-tool")
-    assert active.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), (
-        active.stdout + active.stderr
-    )
+    assert _ran_hook(active, "pre-tool"), active.stdout + active.stderr
 
 
 @needs_sh
@@ -286,6 +290,4 @@ def test_idle_pre_tool_hook_still_runs_for_a_legacy_smith_project(tmp_path: Path
     (project / ".smith" / "project.yaml").write_text("source: confirmed\n", encoding="utf-8")
     _fake_venv(plugin)
     result = _launch(plugin, env, "hook", "pre-tool")
-    assert result.stdout.startswith(f"PY {plugin / 'bin' / 'awino_hook.py'} pre-tool"), (
-        result.stdout + result.stderr
-    )
+    assert _ran_hook(result, "pre-tool"), result.stdout + result.stderr

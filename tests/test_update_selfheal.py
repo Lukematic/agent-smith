@@ -191,6 +191,10 @@ class TestStaleInstallUpgradesEndToEnd:
         new_sha = _git(REPO_ROOT, "rev-parse", "HEAD").stdout.strip()
         old_sha = _git(REPO_ROOT, "rev-parse", "HEAD~5").stdout.strip()
         assert new_sha and old_sha and new_sha != old_sha
+        # CI checks a pull request out detached; an upstream always has a branch.
+        _git(origin, "update-ref", "--no-deref", "HEAD", new_sha)
+        _git(origin, "update-ref", "refs/heads/main", new_sha)
+        _git(origin, "symbolic-ref", "HEAD", "refs/heads/main")
         return origin, new_sha, old_sha
 
     def test_stale_clone_fast_forwards_and_project_state_survives(
