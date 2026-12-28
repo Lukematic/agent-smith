@@ -33,7 +33,9 @@ HISTORY_FILES = 20
 _BUSY = frozenset({"correction", "understand", "mission", "tracker", "plan"})
 
 _FRICTION = re.compile(
-    r"\b(keeps? (on )?\w+ing|(fail\w*|broke\w*|break\w*|happen\w*|wrong|stuck) again|"
+    r"\b(keeps? (on )?\w+ing|happen\w* again|stuck|fail(s|ed|ing|ures?)?|broken?|breaks|breaking|"
+    r"crash(es|ed|ing)?|(is|are|was|goes|went|looks?|came out) wrong|"
+    r"(not|isn'?t|aren'?t|stopped|quit) working|(doesn'?t|does not|won'?t|didn'?t) (work|run|load|open)|"
     r"still (not|broken|fail\w*|slow|doesn'?t|isn'?t|won'?t)|every (single )?(time|day|week|morning|month)|"
     r"takes? (me |us )?(forever|too long|ages|hours|all day)|(so|too|really) slow|"
     r"by hand|manually|tedious|same (error|problem|issue|mistake))\b",
@@ -91,6 +93,18 @@ _NOT_A_SUBJECT = frozenset(
         "forever",
         "long",
         "slow",
+        "crash",
+        "crashes",
+        "crashed",
+        "crashing",
+        "working",
+        "work",
+        "stopped",
+        "goes",
+        "went",
+        "look",
+        "looks",
+        "came",
         "error",
         "problem",
         "issue",
@@ -174,6 +188,7 @@ class Nudge:
 
 
 def _content_words(text: str) -> set[str]:
+    text = re.sub(r"\S*[/\\]\S+|\b\w+\.\w+\b", " ", text)  # a file name is where, not what
     return {w for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in _NOT_A_SUBJECT}
 
 

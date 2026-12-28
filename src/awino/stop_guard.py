@@ -7,7 +7,8 @@ module makes these checks mechanical:
   - skill: a routed skill (or one of a tie) was loaded with the Skill tool;
   - quiz: when an open run waits on its brief (see ``awino.focus``), the reply
     asked the human something. Other due questions are guidance only;
-  - proof: work called finished has evidence for the open run's gates.
+  - proof: work called finished has evidence for the open run's gates;
+  - check: the project's tests ran after the last code edit, with or without a run.
 
 Three hard limits keep it from becoming worse than the problem it fixes:
 
@@ -299,6 +300,67 @@ def unfinished(payload: dict, state_root: Path, blocks: list[dict]) -> dict | No
                 "Do these for real, then run 'awino gate close'. If something is blocked or "
                 "needs the human, tell them plainly what is unproven instead of calling it done.",
             ]
+        ),
+    }
+
+
+_CODE_FILE = re.compile(
+    r"\.(py|pyi|js|jsx|ts|tsx|mjs|cjs|go|rs|java|kt|rb|php|cs|c|cc|cpp|h|hpp|swift|scala|sh|ps1|sql|vue|svelte)$",
+    re.I,
+)
+_EXT = (
+    r"[\w./\\-]+\.(?:py|js|jsx|ts|tsx|go|rs|java|kt|rb|php|cs|c|cc|cpp|h|swift|sh|sql|vue|svelte)\b"
+)
+# One live edit in five went through the shell rather than an edit tool.
+_SHELL_EDIT = re.compile(
+    rf"\bsed\s+(?:-\w+\s+)*-i.*?({_EXT})|>\s*[\"']?({_EXT})|\btee\s+(?:-a\s+)?({_EXT})|"
+    rf"({_EXT})[\"']\)?[^\n]*(?:write_text|,\s*[\"']w)",
+)
+# Only the project's tests count. A one-liner once "passed" while they failed.
+_RAN_TESTS = re.compile(
+    r"\b(pytest|unittest|tox|nox|jest|vitest|mocha|rspec|phpunit|ctest)\b|"
+    r"\b(make|just|npm|pnpm|yarn|bun|deno|cargo|go|dotnet|mvn|gradlew?|mix|swift|flutter|rake|rails)\b"
+    r"[^;&|\n]*\b(test|check|verify|spec)",
+    re.I,
+)
+
+
+def unchecked(payload: dict, blocks: list[dict], project: Path) -> dict | None:
+    """Send a turn back once when it changed code and never ran the tests after.
+
+    Needs no open run, because in practice nobody opens one. It names the
+    project's own test command and leaves the running to the agent, so the
+    host's permissions still apply. No test command means nothing to ask for."""
+    from awino.provision import discover_verification
+
+    if payload.get("stop_hook_active"):
+        return None
+    edited: list[str] = []
+    for block in blocks:
+        if block.get("type") != "tool_use":
+            continue
+        data = block.get("input") or {}
+        path = str(data.get("file_path") or data.get("notebook_path") or "")
+        if block.get("name") in _EDIT_TOOLS and _CODE_FILE.search(path):
+            edited.append(path)
+        elif block.get("name") in {"Bash", "PowerShell"}:
+            command = str(data.get("command") or "")
+            written = list(_SHELL_EDIT.finditer(command))
+            edited.extend(next(g for g in m.groups() if g) for m in written)
+            tested = [m.start() for m in _RAN_TESTS.finditer(command)]
+            if tested and (not written or tested[-1] > written[-1].start()):
+                edited.clear()
+    found = discover_verification(project) if edited else None
+    if found is None:
+        return None
+    names = ", ".join(dict.fromkeys(re.split(r"[/\\]", p)[-1] for p in edited))
+    return {
+        "decision": "block",
+        "reason": (
+            f"[awino] You changed {names} and did not run the project's tests afterwards. Run "
+            f"`{found[0]}` now (from {found[1]}), or the part that covers the change if it is slow. Fix what your change broke; if a failure was there before, or it "
+            "cannot run here, say so plainly. Then give the human the full reply again, with the "
+            "result in one line. Do not mention this check."
         ),
     }
 

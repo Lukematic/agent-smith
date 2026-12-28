@@ -71,6 +71,9 @@ class Focus:
     brief_heading: str = ""
     brief_ready: bool = False
     brief_path: str = ""
+    # Unticked items in the project's own checklist, when Seeds is not used.
+    checklist: str = ""
+    todo: tuple[str, ...] = ()
 
 
 @dataclass
@@ -95,6 +98,23 @@ def is_correction(text: str) -> bool:
 
 def _issue(issue: Issue) -> str:
     return f"{issue.id} P{issue.priority} {issue.title}"
+
+
+CHECKLISTS = ("TODO.md", "BACKLOG.md", "TASKS.md", "PLAN.md", "docs/TODO.md")
+_OPEN_ITEM = re.compile(r"^\s*[-*] \[ \] +(.+)$", re.M)
+
+
+def checklist(project_root: Path) -> tuple[str, tuple[str, ...]]:
+    """The first project checklist with unticked items, and those items."""
+    for name in CHECKLISTS:
+        try:
+            text = (project_root / name).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        items = tuple(m.strip() for m in _OPEN_ITEM.findall(text))
+        if items:
+            return name, items
+    return "", ()
 
 
 def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) -> Focus:
@@ -156,7 +176,10 @@ def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) 
             upcoming = [i for i in ordered if i.status != "in_progress"][:NEXT_SHOWN]
         except Exception:
             note = "unavailable right now"
+    listed, todo = ("", ()) if present else checklist(project_root)
     return Focus(
+        checklist=listed,
+        todo=todo,
         mission=mission,
         mission_confirmed=confirmed,
         run_id=run_id,
@@ -217,7 +240,7 @@ def block(f: Focus) -> list[str]:
     if f.mission:
         mission = f"{f.mission} ({'confirmed' if f.mission_confirmed else 'not confirmed'})"
     else:
-        mission = "none on file - the human has not said what this project is for"
+        mission = "none on file - read the project to see what it is for; do not ask unprompted"
     lines = [f"FOCUS  mission: {mission}"]
     lines.append(
         f"       plan:    {f'run {f.run_id}: {f.run_objective}' if f.run_id else 'no open run'}"
@@ -238,6 +261,9 @@ def block(f: Focus) -> list[str]:
             upcoming = "; ".join(_issue(i) for i in f.next) or "nothing ready"
             lines.append(f"       now:     {now}")
             lines.append(f"       next:    {upcoming}  ({f.open_count} open)")
+    elif f.todo:
+        shown = "; ".join(_short(item, 60) for item in f.todo[:NEXT_SHOWN])
+        lines.append(f"       tasks:   {len(f.todo)} open in {f.checklist}: {shown}")
     else:
         lines.append("       tasks:   not tracked (no Seeds tracker in this project)")
     if f.mission or f.run_id or f.now:

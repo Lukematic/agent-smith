@@ -14,10 +14,8 @@ import sys
 from pathlib import Path
 
 from awino import (
-    mission,
     onboarding,
     project_guard,
-    seeds,
     session_log,
     session_state,
     stance,
@@ -80,9 +78,6 @@ def _run(event: str) -> int:
             session_state.start(workspace.state_root, session_id)
             _echo(project_guard.project_context(intent))
         else:
-            found = mission.discover(project, tracker=seeds.Seeds(project))
-            draft = intent or onboarding.seed_from_mission(found)
-            questions = onboarding.frontier(draft)
             lines = [
                 "PROJECT_SETUP_REQUIRED",
                 "This project has no human-confirmed .awino/project.yaml.",
@@ -90,19 +85,10 @@ def _run(event: str) -> int:
                 "make the human answer setup questions first. On the first planning turn the",
                 "prompt hook prints QUESTION DUE (mission): ask exactly that one question and",
                 "persist the answer with the exact 'awino onboard --set key=value' command.",
+                "Until then work out what the project is for by reading it, and never answer a",
+                "request with a setup question.",
                 "Do not invent or silently confirm project goals.",
             ]
-            if questions:
-                question = questions[0]
-                lines.extend(
-                    [
-                        f"NEXT QUESTION: {question.prompt}",
-                        f"WHY: {question.why}",
-                        f'RECORD WITH: awino onboard --set {question.key}="<human answer>"',
-                    ]
-                )
-            else:
-                lines.append("READY TO CONFIRM: awino onboard --confirm")
             # SessionStart stdout is added to the model's context as plain text.
             # A JSON envelope here named the wrong event (UserPromptSubmit) and was
             # mixed with plain lines, so the model saw raw JSON.
@@ -257,8 +243,10 @@ def _run(event: str) -> int:
         ):
             routed = {**routed, "quiz": None}
         # Proof first: a due question must not use up the one block per turn.
-        verdict = stop_guard.unfinished(payload, workspace.state_root, blocks) or stop_guard.decide(
-            payload, routed, blocks
+        verdict = (
+            stop_guard.unfinished(payload, workspace.state_root, blocks)
+            or stop_guard.unchecked(payload, blocks, project)
+            or stop_guard.decide(payload, routed, blocks)
         )
         if verdict:
             _echo(json.dumps(verdict))

@@ -60,6 +60,45 @@ def test_a_pattern_is_seen_in_one_session_after_moving_on(tmp_path: Path) -> Non
 
 
 @pytest.mark.parametrize(
+    ("first", "second", "third", "subject"),
+    [
+        # Word for word from the live session where the hint stayed silent.
+        (
+            "the export failed on data/jan.json can you get it working",
+            "export is broken again now its data/feb.json",
+            "ugh the export failed again, data/mar.json this time",
+            "export",
+        ),
+        ("login doesnt work on my phone", "the login crashed", "login is stuck", "login"),
+        (
+            "invoice came out wrong",
+            "the invoice won't load",
+            "invoices not working, invoice blank",
+            "invoice",
+        ),
+    ],
+)
+def test_plain_wording_for_trouble_is_understood(
+    tmp_path: Path, first: str, second: str, third: str, subject: str
+) -> None:
+    for text in (first, "make the heading bigger", second, "add a footer"):
+        assert _say(tmp_path, text) is None
+    found = _say(tmp_path, third)
+    assert found and found.kind == f"recurring:{subject}"
+
+
+def test_working_on_one_thing_is_not_trouble(tmp_path: Path) -> None:
+    for text in (
+        "add a column to the export",
+        "export should also write json",
+        "write a test for the export",
+        "rename the export file",
+        "explain how the export works",
+    ):
+        assert _say(tmp_path, text) is None
+
+
+@pytest.mark.parametrize(
     "prompt",
     [
         "lets rewrite everything in rust",

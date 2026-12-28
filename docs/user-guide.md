@@ -673,6 +673,18 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.12.0 these happen on their own in Claude Code, with no command to remember:
+
+- **Code changed but its tests never ran?** The turn goes back once with your
+  project's own test command, so a broken test is fixed or reported, not missed.
+- **"What's next" or "I'm back"** gets a look at the project and one recommendation,
+  not a setup question. Open items in `TODO.md`, `BACKLOG.md`, `TASKS.md` or
+  `PLAN.md` are in front of the agent on every message.
+- For a long job, Claude Code's own `/goal` keeps it working until a condition is met.
+
+Kilo, Roo, Cline and Codex cannot be held at the end of a turn this way; there it is
+an instruction the agent has to follow.
+
 Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
 
 - **Hints.** The prompt hook watches what you type over time and gives the model

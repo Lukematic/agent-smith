@@ -197,6 +197,8 @@ SITUATION = (
     "matters most (awino:awino-brain helps); no plan or code yet. A clear task: do it, reading what "
     "exists first and making the smallest clean change to it before adding anything new, loading "
     "the one awino skill that truly fits, if any. A quick question: just answer. "
+    "'What's next' or 'I'm back': do not ask, look (git state, open tasks, run the tests), then "
+    "recommend the one next step and why. "
     "Choose silently: never mention skills, modes or routing you did not use. "
     "If you can see something they have not (a risk, a simpler way, a pattern), do what they asked, "
     "then say it in one line without waiting to be asked; never twice."

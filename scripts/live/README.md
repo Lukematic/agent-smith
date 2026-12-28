@@ -1,0 +1,32 @@
+# Live bench
+
+Unit tests show a hook works when called. This shows whether it changes what the agent
+does. It runs real `claude -p` sessions on small throwaway projects, with and without the
+plugin, and grades them with checks the agent never sees.
+
+## Contents
+
+- `bench.py` - the scenarios, their hidden checks and the runner.
+
+## Usage
+
+```bash
+uv sync --frozen --no-dev
+python3 scripts/live/bench.py /tmp/bench --arms plain,awino=$PWD --reps 2 --model haiku
+python3 scripts/live/bench.py /tmp/bench --arms plain,awino=$PWD --only tiny,whatnext
+```
+
+- Needs the `claude` CLI signed in, `python3` with pytest, and `git`. It uses your Claude usage.
+- Write output outside the repository. Each run leaves its project, transcript and checks there.
+- Compare versions by giving each its own checkout: `--arms old=/path/a,new=/path/b`.
+- Run the smaller model too: the larger one passes most scenarios with or without a harness.
+- One run proves little. Repeat with `--reps` before believing a difference.
+
+## Format
+
+Each run writes `<scenario>-<arm>-<rep>.json` (checks, commands, replies, hook output) and
+the raw transcript beside it as `.jsonl`. The project it worked on is kept under `proj/`.
+
+## Stability
+
+Scenarios may be added. Change a check only when it is unfair, and regrade both arms.
