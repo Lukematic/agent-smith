@@ -312,6 +312,8 @@ def _sync_after_update(workspace) -> None:
     if harness.Harness.KILO.project_root(workspace.project.root).is_dir():
         for action in harness.repair_kilo_project(workspace.home.root, workspace.project.root):
             _echo(f"KILO  {action.outcome:<10} {action.path}  {action.detail}")
+    for action in harness.refresh_kilo_global(workspace.home.root):
+        _echo(f"KILO  {action.outcome:<10} {action.path}  {action.detail}")
     for target, slug, outcome in modes.sync_awino_modes(
         workspace.home.root, workspace.project.root
     ):

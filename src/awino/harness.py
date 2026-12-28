@@ -245,6 +245,84 @@ class Action:
         return self.outcome == "FAILED"
 
 
+def _kilo_plugin(awino_home: Path) -> str | None:
+    """The hook plugin with this installation's path filled in."""
+    source = awino_home / "hooks" / "kilo.js"
+    if not source.is_file():
+        return None
+    home = json.dumps(awino_home.resolve().as_posix())[1:-1]
+    return source.read_text(encoding="utf-8").replace("__AWINO_HOME__", home)
+
+
+def install_kilo_hooks(awino_home: Path, root: Path) -> list[Action]:
+    """Give Kilo the message and end-of-turn hooks that Claude Code gets."""
+    text = _kilo_plugin(awino_home)
+    if text is None:
+        return []
+    path = root / "plugin" / "awino.js"
+    outcome, detail = ownership.safe_write(root, path, text, "hooks", overwrite=True)
+    return [Action("kilo/hooks", path, outcome, detail)]
+
+
+def kilo_agent_text(text: str) -> str | None:
+    """An agent written for Claude Code in the form Kilo accepts, or None if it is fine.
+
+    Kilo wants ``tools`` as a map and a ``provider/model`` name. Given
+    ``tools: Read, Grep`` it drops the agent, and given ``model: inherit`` or
+    ``model: sonnet`` it cannot start a chat with it."""
+    closing = text.find("\n---", 3)
+    if not text.startswith("---") or closing == -1:
+        return None
+    lines: list[str] = []
+    changed = False
+    for line in text[:closing].splitlines():
+        key, _, value = line.partition(":")
+        value = value.strip().strip("\"'")
+        if key == "tools" and value and not value.startswith("{"):
+            names = [n.strip().strip("\"'").lower() for n in value.strip("[]").split(",")]
+            lines += ["tools:", '  "*": false', *(f"  {n}: true" for n in names if n.isalnum())]
+            changed = True
+        elif key == "model" and value and "/" not in value:
+            changed = True
+        else:
+            lines.append(line)
+    return "\n".join(lines) + text[closing:] if changed else None
+
+
+def convert_kilo_agents(root: Path) -> list[Action]:
+    """Rewrite agents Kilo rejects, keeping a backup of each original."""
+    actions: list[Action] = []
+    for path in sorted([*root.glob("agent/*.md"), *root.glob("agents/*.md")]):
+        try:
+            fixed = kilo_agent_text(path.read_text(encoding="utf-8-sig").replace("\r\n", "\n"))
+            if fixed is None:
+                continue
+            saved = ownership.backup(path)
+            path.write_text(fixed, encoding="utf-8", newline="")
+        except (OSError, UnicodeDecodeError) as exc:
+            actions.append(Action("kilo/agents", path, "FAILED", str(exc)))
+            continue
+        actions.append(
+            Action("kilo/agents", path, "CONVERTED", f"to Kilo's format; original: {saved}")
+        )
+    return actions
+
+
+def refresh_kilo_global(awino_home: Path) -> list[Action]:
+    """Bring an existing user-wide Kilo setup up to date; never create one."""
+    root = Harness.KILO.global_root
+    persona = root / "agent" / "awino.md"
+    source = awino_home / "agents" / "awino.md"
+    if not (persona.is_file() and source.is_file()):
+        return []
+    result = ownership.safe_write(root, persona, _persona_for(Harness.KILO, source), "persona")
+    return [
+        Action("kilo/global", persona, *result),
+        *install_kilo_hooks(awino_home, root),
+        *convert_kilo_agents(root),
+    ]
+
+
 def kilo_project_drift(awino_home: Path, project: Path) -> list[str]:
     """Return project-Kilo integration gaps without modifying user config."""
     root = Harness.KILO.project_root(project)
@@ -266,6 +344,12 @@ def kilo_project_drift(awino_home: Path, project: Path) -> list[str]:
         problems.append("missing .kilo/agent/awino.md")
     elif persona.read_text(encoding="utf-8") != expected:
         problems.append("stale .kilo/agent/awino.md")
+    plugin = root / "plugin" / "awino.js"
+    wanted = _kilo_plugin(awino_home)
+    if wanted is not None and not plugin.is_file():
+        problems.append("missing .kilo/plugin/awino.js, so Kilo runs without hooks")
+    elif wanted is not None and plugin.read_text(encoding="utf-8") != wanted:
+        problems.append("stale .kilo/plugin/awino.js")
     return problems
 
 
@@ -329,7 +413,7 @@ def repair_kilo_project(awino_home: Path, project: Path) -> list[Action]:
         actions.append(
             Action("kilo/project", legacy_persona, "SKIPPED", "legacy persona is human-modified")
         )
-    return actions
+    return [*actions, *install_kilo_hooks(awino_home, root), *convert_kilo_agents(root)]
 
 
 def discover(project: Path) -> list[Target]:
@@ -517,30 +601,28 @@ def _persona_for(harness: Harness, source: Path) -> str:
             "  displayName: A.W.I.N.O.",
             f"  id: {name}",
         ]
-        if model:
+        # `inherit` is Claude Code's word. Kilo reads it as a model name, finds no
+        # such model, and fails every chat before the agent says anything.
+        if model and "/" in model:
             header.append(f"model: {model}")
         header.append("---")
-        kilo_startup = """## Kilo startup contract
+        kilo_startup = """## In Kilo
 
-At the first turn of every new chat, run the installed A.W.I.N.O. command in
-this order:
-
-```powershell
-awino start
-awino best
-```
-
-If health refuses, report and repair the refusal before substantive work. `best`
-resumes persisted A.W.I.N.O. state until the next genuine human boundary. The
-installer's command wrapper locates the installed source clone and treats the
-current workspace as the target project, so do not require a source clone in
-every project. If `awino` is unavailable, say the installation is missing and
-give the explicit install command; do not create project state without approval.
-Kilo configuration can select this agent for new chats but cannot switch an
-already open, human-selected session.
+A plugin (`plugin/awino.js`) adds an `<awino>` block to every message: the status line,
+the mission, open tasks and any hint. It is for you; never quote it. When a message has
+no such block, run `awino header --prompt "<the user's message>"` instead, and tell the
+human once that the hooks are not loaded and `awino update` in this project installs them.
+Changes load in new chats only; nothing here can switch an already open, human-selected
+session.
 
 """
-        return "\n".join(header) + "\n\n" + kilo_startup + body
+        # Kilo has no plugin prefix, so `awino:awino-debug` names no skill there.
+        kilo_body = (
+            body.replace("awino:awino-", "awino-")
+            .replace("${CLAUDE_PLUGIN_ROOT}/bin/", "")
+            .replace("${CLAUDE_PLUGIN_ROOT}/AWINO.md", "AWINO.md in the A.W.I.N.O. folder")
+        )
+        return "\n".join(header) + "\n\n" + kilo_startup + kilo_body
 
     if harness is Harness.CLAUDE:
         # Claude Code agents declare a tool list. A.W.I.N.O. needs to read, search,
@@ -606,6 +688,8 @@ def install(
         except OSError as exc:
             actions.append(Action(label, destination, "FAILED", str(exc)))
             return actions
+        if target.harness is Harness.KILO:
+            actions.extend(install_kilo_hooks(awino_home, target.root))
 
     if not skills:
         return actions

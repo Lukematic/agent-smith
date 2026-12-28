@@ -673,7 +673,8 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
-Since 0.12.0 these happen on their own in Claude Code, with no command to remember:
+These happen on their own in Claude Code (since 0.12.0) and Kilo (since 0.13.0), with
+no command to remember:
 
 - **Code changed but its tests never ran?** The turn goes back once with your
   project's own test command, so a broken test is fixed or reported, not missed.
@@ -682,8 +683,13 @@ Since 0.12.0 these happen on their own in Claude Code, with no command to rememb
   `PLAN.md` are in front of the agent on every message.
 - For a long job, Claude Code's own `/goal` keeps it working until a condition is met.
 
-Kilo, Roo, Cline and Codex cannot be held at the end of a turn this way; there it is
-an instruction the agent has to follow.
+**Kilo setup:** run `awino update` inside the project, or `awino install --harness kilo`
+for every project, then reload Kilo and start a new chat. This adds a small plugin
+(`.kilo/plugin/awino.js`) that runs the same hooks. It also converts agents saved in
+Claude Code's format, which Kilo rejects with "tools: Expected object", and keeps a backup.
+The plugin holds this computer's A.W.I.N.O. path, so do not commit it to a shared repository.
+
+Roo, Cline and Codex have no hooks here; there it is an instruction the agent has to follow.
 
 Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
 
@@ -699,7 +705,7 @@ Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
   brings them back.
 - **Understand before building.** Fix, then extend, then integrate, then build new.
   Changes stay small, in scope and clean; an overhaul needs evidence.
-- **Not only Claude Code.** Kilo, Roo, Cline, Codex, Cursor and Copilot have no
+- **Not only Claude Code.** Roo, Cline, Codex, Cursor and Copilot have no
   A.W.I.N.O. message hook, so their agent instructions run `awino header --prompt`
   on each message: it remembers the message and returns the same hint. That
   depends on the agent following its instructions and being allowed to run

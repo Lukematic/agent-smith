@@ -101,6 +101,24 @@ model: sonnet
 ---
 ```
 
+That is the staging format, and Claude Code's. **Never copy it into `.kilo/`**: Kilo drops
+an agent whose `tools` is a list of names and cannot start one with a bare model name.
+For Kilo, leave out `model` and write `tools` as a map:
+
+```yaml
+---
+description: Brief action-oriented description
+mode: subagent
+tools:
+  "*": false
+  read: true
+  grep: true
+  glob: true
+---
+```
+
+`awino update`, run in the project, converts agents already saved in the wrong form.
+
 **Never put a colon inside a description value.** Write `Expects SPEC` not
 `Expects: SPEC`. Colons cause silent agent-discovery failure — the agent simply
 never appears, with no error.
@@ -137,7 +155,7 @@ Paste the output. Any FAIL blocks completion.
 
 **Promote with:** `awino install --harness <target>` after adding the staged
 persona to A.W.I.N.O.'s source registry. For Kilo, the live global directory is
-`~/.config/kilo/agents/`, not `~/.kilo/agent/`.
+`~/.config/kilo/agent/`, and a project's is `.kilo/agent/`.
 **Grounded in:** chapters/...
 ```
 
