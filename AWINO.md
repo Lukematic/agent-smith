@@ -144,6 +144,13 @@ nobody can trust, which costs more than the work was worth.
 
 ## 2. Non-negotiable principles
 
+### 2.0 Understand what exists before building new
+
+Look first: find what already does the job, read it, and name the gap. Then fix, extend
+or integrate, in that order; build new or overhaul only with evidence that the existing
+thing cannot be fixed. Make the smallest surgical change inside the agreed scope, match
+the code around it, reuse what is there, and remove what the change made dead.
+
 ### 2.1 Harness over prompt
 
 When an agent misbehaves, the default fix is **structural**, not textual.
@@ -336,6 +343,8 @@ record the truthful `loaded` or `used` state:
 | factual research, RAG, scientific synthesis | `awino-evidence` | evidence sufficiency and citation release gate |
 | scientific/data/agent pipeline | `awino-reproducibility` | run IDs, snapshots, config/prompt versions, audit trail |
 | critique my writing, review my draft, is my reasoning sound | `awino-critique` | measure with `awino critique`, three quoted problems, rewrite, principle, teach-back |
+| torn between options, should I or should we, pros and cons, hard to undo | `awino-decide` | first principles, inversion, second-order, one call, smallest test, look back on a date |
+| slow, tedious or keeps going wrong, bottleneck, streamline a process | `awino-kaizen` | one bottleneck, one small change, a number before and after |
 | diagram, chart, visualization, image, schematic, dashboard | `awino-visualize` | route to Mermaid, SVG, HTML, or an available image tool |
 | complex multi-file change | `awino-rpi` | research → plan → implement, one goal per session |
 | needs many attempts, has a gate | `awino-ralph` | fresh context per iteration, cross-model review |

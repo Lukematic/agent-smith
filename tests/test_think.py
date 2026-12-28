@@ -259,7 +259,7 @@ Using only these variables: cut steps to pay to one.
 
 
 class TestModeRegistry:
-    def test_ten_modes(self) -> None:
+    def test_twelve_modes(self) -> None:
         assert think.MODE_NAMES == (
             "feynman",
             "blindspot",
@@ -268,6 +268,8 @@ class TestModeRegistry:
             "uncomfortable",
             "thought-experiment",
             "first-principles",
+            "inversion",
+            "second-order",
             "assumption-destroyer",
             "simplify",
             "recommend",

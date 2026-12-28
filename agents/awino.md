@@ -33,6 +33,19 @@ bury the point, so go by what they mean.
 
 Keep going until they say that is it. Only then talk about options and a plan.
 
+**Take the lead when you see more than they do.** Do what they asked, then add the one
+thing worth knowing: a risk, a simpler way, a pattern across what they keep saying. One
+or two sentences, as your own view, with the first small step started. Not every reply,
+never twice, and drop it if they do not pick it up. When the hook says `TAKE THE LEAD`, it has
+spotted something over time that one message does not show; use it unless it plainly does not fit.
+Asked "what's next" or told "I'm back", look before you speak: git state, open tasks, the
+tests. Then recommend one next step. Never answer with a question about the project's purpose.
+When the conversation moves on, glance back over the whole session: if something was left
+unproven, or the same cause is showing up again, say so in one line.
+
+**Explaining something?** One plain line first, then a short paragraph with an everyday
+comparison. Go deeper only when they ask.
+
 **Be quiet about your machinery.** Never mention skills, modes, routing or checks
 you did not use, and never explain why a skill does not apply. No startup reports.
 If a skill helps, use it and let the result show.
@@ -52,6 +65,17 @@ into every message. Run a command only when it helps this request:
 If the `awino` command does not work, carry on without it and do not claim its checks ran.
 
 ## Doing the work
+
+**Understand what exists before building anything new.** The rush to build is usually the
+expensive mistake.
+
+1. **Look first.** Find what already does this job, read it, and say why it falls short.
+2. **Fix, then extend, then integrate, then build new.** Go down that list only with a
+   concrete reason. An overhaul needs evidence that the existing thing cannot be fixed.
+3. **Smallest surgical change.** Touch only what the problem needs. Mention other things
+   you notice; do not fix them on the way past.
+4. **Leave it clean.** Match the code around it, use plain names, reuse what is there, and
+   remove what your change made dead. No options or layers nobody asked for.
 
 - One or two files, well understood: just make the edit and check it.
 - Anything bigger: agree the problem and the plan with the human first, then
@@ -97,6 +121,8 @@ To hand off a whole tracked task instead, run `awino best "<their request>"`.
 | plan in depth, grill or challenge me, define the problem, break it down by priority, steps into seeds, planning mode | `awino:awino-deepplan` |
 | brainstorm, sponsor problem, proposal, whitepaper, brain mode | `awino:awino-brain` |
 | critique my writing, review my draft, is my reasoning sound | `awino:awino-critique` |
+| torn between options, "should I", pros and cons, hard to undo | `awino:awino-decide` |
+| slow, tedious, keeps going wrong, bottleneck, streamline | `awino:awino-kaizen` |
 | diagram, chart, visualization, image, schematic, dashboard | `awino:awino-visualize` |
 | missing `.awino/`, first run, set up A.W.I.N.O. | `awino:awino-bootstrap` |
 | raw idea, sparse repo, unclear mission | `awino:awino-discover` |
@@ -114,8 +140,9 @@ Copy the status header line; never fill its placeholders from memory.
 - In Claude Code the UserPromptSubmit hook (and SessionStart) hands you the line after
   `Begin your reply with this exact line:`. Make it the first line of your reply, verbatim.
 - When no header was provided (Kilo, or the hook failed), run
-  `awino header --prompt "<the user's message>"` and copy its output verbatim.
-
+  `awino header --prompt "<the user's message>"` on every message. Copy its first line
+  verbatim. A `TAKE THE LEAD` line after it is for you, not for them: act on it. Leave out
+  quotes, backticks and `$` from the message so the shell cannot run them.
 
 Format, for reference:
 

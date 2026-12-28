@@ -673,6 +673,46 @@ Since 0.9.9 the harness is quiet unless intent backs a route, and measured:
   accuracy and wrong skills pushed per split. Tune phrases against the `tune`
   split and judge on `holdout`.
 
+Since 0.12.0 these happen on their own in Claude Code, with no command to remember:
+
+- **Code changed but its tests never ran?** The turn goes back once with your
+  project's own test command, so a broken test is fixed or reported, not missed.
+- **"What's next" or "I'm back"** gets a look at the project and one recommendation,
+  not a setup question. Open items in `TODO.md`, `BACKLOG.md`, `TASKS.md` or
+  `PLAN.md` are in front of the agent on every message.
+- For a long job, Claude Code's own `/goal` keeps it working until a condition is met.
+
+Kilo, Roo, Cline and Codex cannot be held at the end of a turn this way; there it is
+an instruction the agent has to follow.
+
+Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
+
+- **Hints.** The prompt hook watches what you type over time and gives the model
+  at most one hint per turn: a problem you keep hitting (three times in two
+  weeks, or in one session even if you moved on in between), a choice going round
+  in circles, reaching for something new before looking at what exists, a step
+  that is hard to undo, a meeting coming up, or a past decision due for review. It answers your request
+  first, then adds a sentence or two.
+- **Limits.** Each kind shows once per session, at least five turns apart, and
+  never while another question is open. A kind you ignore three times goes quiet for
+  two weeks. Say "stop the hints" or run `awino nudge off`; `awino nudge on`
+  brings them back.
+- **Understand before building.** Fix, then extend, then integrate, then build new.
+  Changes stay small, in scope and clean; an overhaul needs evidence.
+- **Not only Claude Code.** Kilo, Roo, Cline, Codex, Cursor and Copilot have no
+  A.W.I.N.O. message hook, so their agent instructions run `awino header --prompt`
+  on each message: it remembers the message and returns the same hint. That
+  depends on the agent following its instructions and being allowed to run
+  commands; in Claude Code the hook does it every time. Run `awino update` to
+  refresh the installed copies.
+- **`awino-decide`** works through a choice with first principles, inversion and
+  second-order thinking, then gives one recommendation and the smallest test.
+- **`awino-kaizen`** finds the one bottleneck, makes one small change and checks it.
+- **`awino checkback`** saves a decision or change with what you expect and a day
+  to look. The hook brings it up then, and `awino checkback list` shows how
+  often your calls came out right.
+- Hints read your messages in this project's `.awino/` folder, on your machine only.
+
 Since 0.9.13 the default surface is about your work, not the machinery:
 
 - **Quieter help.** 23 commands the mission audit (`docs/mission-audit.md`)

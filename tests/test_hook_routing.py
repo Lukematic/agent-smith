@@ -102,14 +102,16 @@ class TestSessionStartRequiresConfirmedProjectIntent:
         assert result.returncode == 0, result.stdout + result.stderr
         return result.stdout
 
-    def test_missing_project_yaml_injects_the_exact_next_onboarding_question(
+    def test_missing_project_yaml_never_makes_the_agent_interview_the_human(
         self, tmp_path: Path
     ) -> None:
         out = self._session_start(_project(tmp_path))
 
         assert "PROJECT_SETUP_REQUIRED" in out
-        assert "What outcome should this project create" in out
-        assert "awino onboard --set mission" in out
+        # Live runs answered "what's next" with this question instead of looking at
+        # the project. Only a planning turn asks it now (QUESTION DUE).
+        assert "What outcome should this project create" not in out
+        assert "never answer a\nrequest with a setup question" in out
         assert "Do not invent or silently confirm project goals" in out
         # Small direct requests are not held hostage to setup questions.
         assert "go ahead now" in out

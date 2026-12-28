@@ -135,6 +135,8 @@ canonical names and intended routes are:
 | Evidence sufficiency and citation review | `awino-evidence` |
 | Reproducible research pipelines | `awino-reproducibility` |
 | Critique of the human's writing or reasoning, so they improve | `awino-critique` |
+| A decision between options, or a step that is hard to undo | `awino-decide` |
+| Improving a slow, tedious or error-prone process | `awino-kaizen` |
 | Diagrams, charts, schematics, and interactive visualizations | `awino-visualize` |
 | First-run scaffold and registry verification | `awino-bootstrap` |
 

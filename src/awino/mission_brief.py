@@ -50,7 +50,7 @@ BRIEF: tuple[Section, ...] = (
     Section(
         "smallest",
         "Why this is the smallest change",
-        "Why is this the smallest change that works? What simpler option did we reject?",
+        "What already exists that we could fix or extend? Why is this the smallest change that works?",
     ),
     Section(
         "check",
