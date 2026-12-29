@@ -105,6 +105,24 @@ def test_an_old_user_wide_persona_is_retired(
     assert current.is_file() == where.startswith(".config")
 
 
+def test_a_user_wide_persona_without_a_record_is_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Seen live: FAILED "not installer-owned", so other projects kept August."""
+    user = tmp_path / "user"
+    monkeypatch.setattr(Path, "home", lambda: user)
+    persona = user / ".config" / "kilo" / "agent" / "awino.md"
+    persona.parent.mkdir(parents=True)
+    persona.write_text(OLD_PERSONA, encoding="utf-8")
+
+    actions = harness.refresh_kilo_global(_home(tmp_path))
+
+    assert not [a for a in actions if a.outcome == "FAILED"]
+    assert "budget" not in persona.read_text(encoding="utf-8")
+    assert not (persona.parent / ".awino-backups").exists()  # Kilo would list it as an agent
+    assert list((user / ".config" / "kilo" / ".awino-backups").rglob("awino.md"))
+
+
 def test_kilo_repair_preserves_unrelated_configuration(tmp_path: Path) -> None:
     home = _home(tmp_path)
     project = tmp_path / "project"

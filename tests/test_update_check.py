@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -242,3 +243,22 @@ class TestUpdateCheckStandaloneClone:
             (_private_home / ".awino" / "update.yaml").read_text(encoding="utf-8")
         )
         assert saved["auto_check"] is False
+
+
+@pytest.mark.parametrize(("windows", "first"), [(True, sys.executable), (False, "uv")])
+def test_on_windows_the_handoff_does_not_replace_the_running_program(
+    windows: bool, first: str, tmp_path: Path, monkeypatch
+) -> None:
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    ran: list[str] = []
+
+    def fake_run(command, **_kwargs):
+        ran.append(command[0])
+        return subprocess.CompletedProcess(command, 1 if len(ran) == 1 else 0, "", "locked")
+
+    monkeypatch.setattr(updater, "_WINDOWS", windows)
+    monkeypatch.setattr(updater.shutil, "which", lambda _name: "uv")
+    monkeypatch.setattr(updater.subprocess, "run", fake_run)
+    done = updater.relaunch(tmp_path, tmp_path, "update", "--sync-only")
+    assert ran[0] == first and len(ran) == 2  # the other way is tried before giving up
+    assert done is not None and done.returncode == 0

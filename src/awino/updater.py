@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -360,6 +361,9 @@ def _update_line(behind: int, detail: str = "") -> str:
     return f"UPDATE AVAILABLE  {behind} new commit(s) upstream; run: awino update"
 
 
+_WINDOWS = os.name == "nt"
+
+
 def relaunch(
     home: Path, project: Path, *args: str, timeout: float = 900
 ) -> subprocess.CompletedProcess[str] | None:
@@ -367,22 +371,42 @@ def relaunch(
 
     An update pulls new code while the old code is still running; the steps
     after the pull (skills, modes, the Kilo agent) must run in the new code.
-    ``uv run --frozen`` also syncs the environment to the new lockfile. None
-    when that is not possible here (no uv, or ``home`` is not the engine).
+    ``uv run --frozen`` also syncs the environment to the new lockfile. On
+    Windows that sync must replace the awino.exe this process runs from, which
+    Windows refuses, so there the new source runs in the current environment
+    first. None when neither is possible (``home`` is not the engine).
     """
-    if not (home / "pyproject.toml").is_file() or shutil.which("uv") is None:
+    if not (home / "pyproject.toml").is_file():
         return None
-    env = {**os.environ, "AWINO_PROJECT": str(project)}
+    env = {**os.environ, "AWINO_PROJECT": str(project), "PYTHONIOENCODING": "utf-8"}
     env.setdefault("UV_LINK_MODE", "copy")
     env.pop("VIRTUAL_ENV", None)
     env.pop("CONDA_PREFIX", None)
-    command = ["uv", "run", "--frozen", "--no-dev", "--project", str(home), "awino", *args]
-    try:
-        return subprocess.run(
-            command, cwd=project, env=env, capture_output=True, text=True, timeout=timeout
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    paths = [str(home / "src"), os.environ.get("PYTHONPATH", "")]
+    from_source = {**env, "PYTHONPATH": os.pathsep.join(p for p in paths if p)}
+    start = "from awino.cli import app; app()"
+    attempts = [([sys.executable, "-c", start, *args], from_source)]
+    if shutil.which("uv") is not None:
+        synced = ["uv", "run", "--frozen", "--no-dev", "--project", str(home), "awino", *args]
+        attempts.insert(len(attempts) if _WINDOWS else 0, (synced, env))
+    done = None
+    for command, environment in attempts:
+        try:
+            done = subprocess.run(
+                command,
+                cwd=project,
+                env=environment,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if done.returncode == 0:
+            break
+    return done
 
 
 _KEEP = ("VERSION", "REFUSED", "SET_ASIDE", "RESTORED", "KEPT_ASIDE", "MODE", "FAILED", "KILO")

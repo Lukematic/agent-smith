@@ -143,3 +143,34 @@ jobs:
           test "$(uv run awino skills --paths | wc -l)" -eq "$(find skills -mindepth 1 -maxdepth 1 -type d | wc -l)"
           uv run awino limits --claims
 
+  upgrade:
+    # Updates kept passing on clean machines and failing on real ones, so this
+    # starts from months-old files and finishes in the real Kilo.
+    name: Upgrade a lived-in machine on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        path: [old, next]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install Kilo
+        shell: bash
+        run: npm install --prefix kilo-cli --no-save @kilocode/cli@7.11.3
+
+      - name: Update, then ask Kilo what it sees
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = "Windows" ] && ext=".cmd"
+          uv run --no-project --python 3.12 python scripts/live/upgrade.py \
+            --only ${{ matrix.path }} --kilo "$PWD/kilo-cli/node_modules/.bin/kilo$ext"

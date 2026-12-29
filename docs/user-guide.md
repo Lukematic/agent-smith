@@ -700,6 +700,10 @@ answer given without opening anything is sent back once.
 `awino update` in the project, reload Kilo and start a new chat. The old copy is moved to
 `.awino-backups`.
 
+**Kilo says `Agent not found: ".awino-backups/..."`?** That chat was started with an old backup
+copy as its agent, and the copy has been moved away. Pick `awino` in the agent list, or start a
+new chat.
+
 **Say a rule once (0.14.0).** "From now on...", "always...", "never..." or "I told you not
 to..." is saved as a standing rule and shown to the agent on every message of every new chat.
 Rules worded another way are the agent's job to save.

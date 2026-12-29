@@ -263,7 +263,9 @@ def update_command(
             if handed.returncode == 0:
                 _auto_default_on()
                 return
-            _echo("NOTE  the new version could not finish the update; finishing here")
+            why = (handed.stderr.strip().splitlines() or ["no reason given"])[-1]
+            _echo(f"NOTE  the new version could not finish the update ({why})")
+            _echo("NOTE  finishing with the old one; run 'awino update' once more afterwards")
     _sync_after_update(workspace)
     _auto_default_on()
 

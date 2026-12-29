@@ -336,13 +336,17 @@ def _old_kilo_personas(folder: Path) -> list[Path]:
     return [p for n in names if (p := folder / n / "awino.md").is_file()]
 
 
+def _is_our_persona(path: Path) -> bool:
+    """Whether A.W.I.N.O. wrote this, whatever the install record says or lacks."""
+    return "[A.W.I.N.O. | mode:" in path.read_text(encoding="utf-8-sig", errors="replace")
+
+
 def _retire_old_personas(folder: Path, label: str) -> list[Action]:
     """Move old copies of our persona aside; a file that is not ours stays."""
     actions = []
     for path in _old_kilo_personas(folder):
         try:
-            ours = "[A.W.I.N.O. | mode:" in path.read_text(encoding="utf-8-sig", errors="replace")
-            if not (ours or ownership.unchanged(folder, path)):
+            if not (_is_our_persona(path) or ownership.unchanged(folder, path)):
                 detail = "not written by A.W.I.N.O., and Kilo loads it instead of the current one"
                 actions.append(Action(label, path, "SKIPPED", detail))
                 continue
@@ -369,13 +373,18 @@ def refresh_kilo_global(awino_home: Path) -> list[Action]:
     if not persona.is_file() and not any(a.outcome == "REMOVED" for a in here):
         return retired
     _shelve_kilo_backups(root)
-    result = ownership.safe_write(root, persona, _persona_for(Harness.KILO, source), "persona")
-    return [
+    # An old copy without a record was refused here, then kept for good.
+    ours = persona.is_file() and _is_our_persona(persona)
+    text = _persona_for(Harness.KILO, source)
+    result = ownership.safe_write(root, persona, text, "persona", overwrite=ours)
+    actions = [
         *retired,
         Action("kilo/global", persona, *result),
         *install_kilo_hooks(awino_home, root),
         *convert_kilo_agents(root),
     ]
+    _shelve_kilo_backups(root)
+    return actions
 
 
 def kilo_project_drift(awino_home: Path, project: Path) -> list[str]:
