@@ -384,7 +384,8 @@ def relaunch(
     env.pop("CONDA_PREFIX", None)
     paths = [str(home / "src"), os.environ.get("PYTHONPATH", "")]
     from_source = {**env, "PYTHONPATH": os.pathsep.join(p for p in paths if p)}
-    attempts = [([sys.executable, "-m", "awino", *args], from_source)]
+    start = "from awino.cli import app; app()"
+    attempts = [([sys.executable, "-c", start, *args], from_source)]
     if shutil.which("uv") is not None:
         synced = ["uv", "run", "--frozen", "--no-dev", "--project", str(home), "awino", *args]
         attempts.insert(len(attempts) if _WINDOWS else 0, (synced, env))
