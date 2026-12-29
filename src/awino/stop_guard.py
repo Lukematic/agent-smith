@@ -8,7 +8,8 @@ module makes these checks mechanical:
   - quiz: when an open run waits on its brief (see ``awino.focus``), the reply
     asked the human something. Other due questions are guidance only;
   - proof: work called finished has evidence for the open run's gates;
-  - check: the project's tests ran after the last code edit, with or without a run.
+  - check: the project's tests ran after the last code edit, with or without a run;
+  - look: a design question was answered from the project's files (``awino.look``).
 
 Three hard limits keep it from becoming worse than the problem it fixes:
 
@@ -35,17 +36,25 @@ def record(
     mode: str,
     *,
     quiz: dict | None = None,
+    look: list[str] | None = None,
 ) -> None:
     """Remember what the prompt hook asked for this turn (or that nothing was).
 
     ``skills`` is the one routed skill, or the shortlist for a tie (mode ask):
     the turn must load at least one of them. ``quiz`` is the due question
-    trigger, ``{"trigger": ..., "instruction": ...}``, or None."""
+    trigger, ``{"trigger": ..., "instruction": ...}``, or None. ``look`` names
+    the project files a design question should be answered from."""
     try:
         state_root.mkdir(parents=True, exist_ok=True)
         (state_root / ROUTED_FILE).write_text(
             json.dumps(
-                {"session_id": session_id, "skills": list(skills), "mode": mode, "quiz": quiz}
+                {
+                    "session_id": session_id,
+                    "skills": list(skills),
+                    "mode": mode,
+                    "quiz": quiz,
+                    "look": look or [],
+                }
             ),
             encoding="utf-8",
         )

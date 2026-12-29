@@ -326,16 +326,52 @@ def convert_kilo_agents(root: Path) -> list[Action]:
     return actions
 
 
+def _old_kilo_personas(folder: Path) -> list[Path]:
+    """Copies of our persona that Kilo loads over the current one.
+
+    Releases before 0.7 wrote agents/awino.md. Kilo reads that folder as well,
+    and its copy wins, so an update that leaves it there changes nothing.
+    """
+    names = ("agent", "agents") if folder.parent == Path.home() else ("agents",)
+    return [p for n in names if (p := folder / n / "awino.md").is_file()]
+
+
+def _retire_old_personas(folder: Path, label: str) -> list[Action]:
+    """Move old copies of our persona aside; a file that is not ours stays."""
+    actions = []
+    for path in _old_kilo_personas(folder):
+        try:
+            ours = "[A.W.I.N.O. | mode:" in path.read_text(encoding="utf-8-sig", errors="replace")
+            if not (ours or ownership.unchanged(folder, path)):
+                detail = "not written by A.W.I.N.O., and Kilo loads it instead of the current one"
+                actions.append(Action(label, path, "SKIPPED", detail))
+                continue
+            ownership.backup(path)
+            path.unlink()
+        except OSError as exc:
+            actions.append(Action(label, path, "FAILED", str(exc)))
+            continue
+        actions.append(Action(label, path, "REMOVED", "old persona Kilo was loading; backed up"))
+    _shelve_kilo_backups(folder)
+    return actions
+
+
 def refresh_kilo_global(awino_home: Path) -> list[Action]:
     """Bring an existing user-wide Kilo setup up to date; never create one."""
     root = Harness.KILO.global_root
     persona = root / "agent" / "awino.md"
     source = awino_home / "agents" / "awino.md"
-    if not (persona.is_file() and source.is_file()):
+    if not source.is_file():
         return []
+    retired = _retire_old_personas(Path.home() / ".kilo", "kilo/global")
+    here = _retire_old_personas(root, "kilo/global")
+    retired += here
+    if not persona.is_file() and not any(a.outcome == "REMOVED" for a in here):
+        return retired
     _shelve_kilo_backups(root)
     result = ownership.safe_write(root, persona, _persona_for(Harness.KILO, source), "persona")
     return [
+        *retired,
         Action("kilo/global", persona, *result),
         *install_kilo_hooks(awino_home, root),
         *convert_kilo_agents(root),
@@ -363,6 +399,9 @@ def kilo_project_drift(awino_home: Path, project: Path) -> list[str]:
         problems.append("missing .kilo/agent/awino.md")
     elif persona.read_text(encoding="utf-8") != expected:
         problems.append("stale .kilo/agent/awino.md")
+    for folder in (root, Harness.KILO.global_root, Path.home() / ".kilo"):
+        for old in _old_kilo_personas(folder):
+            problems.append(f"Kilo loads {old} instead of the current persona; run 'awino update'")
     skills = root / "skills"
     if any(_already_linked(skills / s.name, s) for s in (awino_home / "skills").glob("awino-*")):
         problems.append("skills are links, which Kilo refuses to load; run 'awino update'")
@@ -427,14 +466,7 @@ def repair_kilo_project(awino_home: Path, project: Path) -> list[Action]:
         Action("kilo/project", config, *config_result),
         Action("kilo/project", persona, *persona_result),
     ]
-    legacy_persona = root / "agents" / "awino.md"
-    if legacy_persona.exists() and ownership.unchanged(root, legacy_persona):
-        legacy_persona.unlink()
-        actions.append(Action("kilo/project", legacy_persona, "REMOVED", "legacy managed persona"))
-    elif legacy_persona.exists():
-        actions.append(
-            Action("kilo/project", legacy_persona, "SKIPPED", "legacy persona is human-modified")
-        )
+    actions += _retire_old_personas(root, "kilo/project")
     actions += [*install_kilo_hooks(awino_home, root), *convert_kilo_agents(root)]
     _shelve_kilo_backups(root)
     return actions

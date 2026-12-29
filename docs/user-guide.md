@@ -692,6 +692,14 @@ The plugin holds this computer's A.W.I.N.O. path, so do not commit it to a share
 
 Roo, Cline and Codex have no hooks here; there it is an instruction the agent has to follow.
 
+**It looks before it answers (0.14.2).** Ask "how should we...", or say which way you are
+leaning, and the agent is given the names of the README, docs and data that bear on it. A long
+answer given without opening anything is sent back once.
+
+**Replies start with `budget: 0/3`?** Kilo is loading a persona from before 0.5. Run
+`awino update` in the project, reload Kilo and start a new chat. The old copy is moved to
+`.awino-backups`.
+
 **Say a rule once (0.14.0).** "From now on...", "always...", "never..." or "I told you not
 to..." is saved as a standing rule and shown to the agent on every message of every new chat.
 Rules worded another way are the agent's job to save.
