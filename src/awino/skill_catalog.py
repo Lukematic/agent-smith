@@ -388,7 +388,7 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     # A choice between real options, or whether to do a thing at all.
     "awino-decide": (
         (
-            r"\b(torn between|can'?t decide|(help me|need to) (decide|choose|make a decision)|"
+            r"\b(torn between|can'?t decide|(going|go) back and forth|(going )?(round|around) in circles|(help me|need to) (decide|choose|make a decision)|"
             r"should (i|we) [^.?!]{3,90}\bor (not|just|wait|stay|keep|should|stick|\w+ \w+)\b|"
             r"pros and cons|is it worth (it|\w+ing)|which (option|one) should (i|we)|"
             r"(hard|tough|big) decision|second[- ]order (effects?|thinking|consequences)|mental models?|"
@@ -404,6 +404,8 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"(speed up|streamline|improve) (my|our|the|this|how (i|we)) (\w+ ){0,3}(process|workflow|routine|work)|"
             r"(process|workflow|routine) (is|takes|feels|has become) (\w+ )?(slow|long|forever|painful|clunky|tedious|messy)|"
             r"(process|workflow|routine) (so|too) (slow|long|painful|clunky|tedious|messy)|"
+            r"streamline (it|my|our|how (i|we))|"
+            r"(my|our) (\w+ ){1,3}(takes?|is taking|eats?) (me |us |up )?(forever|ages|too long|all day|hours)|"
             r"wast(e|es|ing) (so much |too much |a lot of )?time)\b",
             _STRONG + 5,
         ),
@@ -457,7 +459,7 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     ),
     "awino-ralph": (
         (
-            r"\b(until (all |every |the )*tests? pass\w*|keep (iterating|trying|going|retrying)|"
+            r"\b(until (all |every |the )*tests? pass\w*|keep (iterating|retrying|(trying|going)(?= (until|till|on (it|this))\b|[\s.!]*$))|"
             r"retry until|loop until|iterate until|until (it|they) (pass|work)|as many attempts)",
             _STRONG + 6,
         ),

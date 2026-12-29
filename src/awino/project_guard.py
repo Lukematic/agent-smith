@@ -38,11 +38,11 @@ _SOURCE_SUFFIXES = frozenset(
 _NON_PRODUCTION_ROOTS = frozenset({"test", "tests", "spec", "specs", ".awino", "thoughts"})
 
 
-def project_context(intent: Any) -> str:
+def project_context(intent: Any, *, tenets: bool = True) -> str:
     lines = ["A.W.I.N.O. project memory (human-confirmed):", f"Mission: {intent.mission}"]
     if intent.goals:
         lines.append("Goals: " + "; ".join(intent.goals))
-    if intent.tenets:
+    if tenets and intent.tenets:  # the hooks print them as standing rules instead
         lines.append("Binding tenets: " + "; ".join(intent.tenets))
     if intent.expectations:
         lines.append("Expectations: " + "; ".join(intent.expectations))

@@ -10,13 +10,14 @@ fi
 
 # PreToolUse fires on every Bash/Edit/Write call, and it only acts on confirmed
 # project rules (.awino/project.yaml, or a legacy .smith/ one) or an open run
-# (run/CURRENT). With neither, it has nothing to check, so do not start Python
+# (run/CURRENT) or rules for every project (~/.awino/rules.txt). With none, it has nothing to check, so do not start Python
 # at all (0.9.10). Keep in step with hookrun's pre-tool.
 if [ "${1:-}" = "hook" ] && [ "${2:-}" = "pre-tool" ] \
   && [ ! -f "$AWINO_PROJECT/.awino/project.yaml" ] \
   && [ ! -f "$AWINO_PROJECT/.awino/run/CURRENT" ] \
   && [ ! -f "$AWINO_PROJECT/.awino/state/run/CURRENT" ] \
-  && [ ! -f "$AWINO_PROJECT/.smith/project.yaml" ]; then
+  && [ ! -f "$AWINO_PROJECT/.smith/project.yaml" ] \
+  && [ ! -f "${HOME:-}/.awino/rules.txt" ]; then
   exit 0
 fi
 

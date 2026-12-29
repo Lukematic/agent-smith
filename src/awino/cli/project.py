@@ -123,9 +123,18 @@ def remember_command(
         "--as",
         help="tenet, goal, expectation, non-goal, mission, primary-user, success-metric",
     ),
+    everywhere: bool = typer.Option(
+        False, "--everywhere", help="A rule about you, for every project"
+    ),
 ) -> None:
-    """Persist an explicit user memory in this project's confirmed intent."""
+    """Save a rule (or goal, mission...) that every new chat is shown."""
     project = _workspace().project.root
+    if kind == "tenet":
+        from awino import rules
+
+        added = rules.add(project, value, everywhere=everywhere)
+        _echo(f"{'REMEMBERED' if added else 'ALREADY KNOWN'}  {value.strip()}")
+        return
     found = mission.discover(project, tracker=seeds.Seeds(project))
     intent = onboarding.load(project) or onboarding.seed_from_mission(found)
     try:
@@ -136,6 +145,34 @@ def remember_command(
     saved = onboarding.save(project, intent)
     _echo(f"REMEMBERED  {kind}  {value.strip()}")
     _echo(f"PROJECT     {saved}")
+
+
+@app.command("rules")
+def rules_command() -> None:
+    """List the standing rules shown to the agent on every message."""
+    from awino import rules
+
+    known = rules.load(_workspace().project.root)
+    for number, rule in enumerate(known, 1):
+        blocked = ", ".join(rules.protected(rule.text))
+        note = f"  [edits blocked: {blocked}]" if blocked else ""
+        _echo(f"{number}. {rule.text}{'  (every project)' if rule.everywhere else ''}{note}")
+    if not known:
+        _echo('No rules yet. Say one in chat ("from now on..."), or: awino remember "<rule>"')
+
+
+@app.command("forget")
+def forget_command(
+    which: str = typer.Argument(..., help="The rule's number in awino rules, or words from it"),
+) -> None:
+    """Drop one standing rule."""
+    from awino import rules
+
+    gone = rules.forget(_workspace().project.root, which)
+    if gone is None:
+        _echo("REFUSED  no single rule matches; see: awino rules")
+        raise typer.Exit(2)
+    _echo(f"FORGOTTEN  {gone.text}")
 
 
 @app.command("ask")
@@ -1338,7 +1375,12 @@ def header_command(
         plan_id=plan_id,
     )
     _echo(header.line(facts))
+    from awino.hookrun import _rules
+
     if prompt and not header.is_host_event(prompt):
+        said = _rules(workspace.project.root, prompt)
+        if len(said) > 1 or "UNAVAILABLE" in said[0]:  # else only the save reminder
+            _echo("\n".join(said))
         try:
             hint = nudge.for_message(
                 prompt,

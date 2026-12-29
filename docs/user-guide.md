@@ -685,11 +685,27 @@ no command to remember:
 
 **Kilo setup:** run `awino update` inside the project, or `awino install --harness kilo`
 for every project, then reload Kilo and start a new chat. This adds a small plugin
-(`.kilo/plugin/awino.js`) that runs the same hooks. It also converts agents saved in
+(`.kilo/plugin/awino.js`) that runs the same hooks, and since 0.14.0 real copies of the
+skills, because Kilo refuses to load skills that are links to another folder. It also converts agents saved in
 Claude Code's format, which Kilo rejects with "tools: Expected object", and keeps a backup.
 The plugin holds this computer's A.W.I.N.O. path, so do not commit it to a shared repository.
 
 Roo, Cline and Codex have no hooks here; there it is an instruction the agent has to follow.
+
+**Say a rule once (0.14.0).** "From now on...", "always...", "never..." or "I told you not
+to..." is saved as a standing rule and shown to the agent on every message of every new chat.
+Rules worded another way are the agent's job to save.
+
+- `awino rules` lists them, `awino forget 2` drops one, `awino remember "..."` adds one.
+  Say "in all my projects", or add `--everywhere`, for a rule that follows you.
+- A plain ban on a file or folder is enforced: after "never touch settings.cfg" or "never
+  edit legacy/", Claude Code and Kilo refuse the edit. A ban with a condition ("unless I say
+  so"), and any other rule, is shown to the agent but it is up to the agent to follow it.
+- The guard reads edit tools and common shell writes. A script the agent writes and runs can
+  still change a file, so it prevents slips, not determined misuse.
+- Cursor, Copilot and Roo run no hook, so where A.W.I.N.O. is installed for them the project's
+  rules are also kept in a rules file they load. That is not yet tested in those tools.
+- Project rules live in `.awino/project.yaml`; if you commit it, your team shares them.
 
 Since 0.11.0 A.W.I.N.O. can take the lead instead of waiting to be asked:
 

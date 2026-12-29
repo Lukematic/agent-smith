@@ -164,7 +164,7 @@ def test_plugin_registers_project_memory_and_guard_hooks() -> None:
     assert "SessionStart" in hooks
     assert "UserPromptSubmit" in hooks
     assert "PreToolUse" in hooks
-    assert hooks["PreToolUse"][0]["matcher"] == "Bash|Edit|Write|MultiEdit|NotebookEdit"
+    assert hooks["PreToolUse"][0]["matcher"] == "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit"
     assert "Stop" in hooks
     assert "PreCompact" not in hooks  # its output never reaches the model
 

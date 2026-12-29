@@ -73,6 +73,7 @@
     "cmd:fix",
     "cmd:floor close",
     "cmd:floor open",
+    "cmd:forget",
     "cmd:gate block",
     "cmd:gate check",
     "cmd:gate checkpoint",
@@ -144,6 +145,7 @@
     "cmd:review-doc",
     "cmd:rollback",
     "cmd:route",
+    "cmd:rules",
     "cmd:scaffold",
     "cmd:session-log",
     "cmd:setup",
@@ -202,5 +204,5 @@
     "pyyaml>=6.0",
     "typer>=0.12"
   ],
-  "version": "0.13.0"
+  "version": "0.14.0"
 }

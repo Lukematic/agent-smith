@@ -67,11 +67,44 @@ def test_repair_installs_hooks_and_converts_agents_with_a_backup(tmp_path: Path)
     actions = harness.repair_kilo_project(ROOT, tmp_path)
 
     assert [a.outcome for a in actions if a.path == agent] == ["CONVERTED"]
-    backups = list(agent.parent.glob(".awino-backups/*/scout.md"))
+    # Kilo scans agent/ dot folders and all: a backup there repeats the error.
+    assert not (agent.parent / ".awino-backups").exists()
+    backups = list((tmp_path / ".kilo" / ".awino-backups" / "agent").glob("*/scout.md"))
+    assert str(backups[0]) in next(a.detail for a in actions if a.path == agent)
     assert len(backups) == 1 and "tools: Read, Grep, Glob" in backups[0].read_text(encoding="utf-8")
     plugin = (tmp_path / ".kilo" / "plugin" / "awino.js").read_text(encoding="utf-8")
     assert "__AWINO_HOME__" not in plugin and ROOT.as_posix() in plugin
     assert harness.kilo_project_drift(ROOT, tmp_path) == []
+
+
+def test_backups_left_by_an_earlier_version_are_moved_out(tmp_path: Path) -> None:
+    old = tmp_path / ".kilo" / "agent" / ".awino-backups" / "20261228T1" / "scout.md"
+    old.parent.mkdir(parents=True)
+    old.write_text(CLAUDE_STYLE, encoding="utf-8")
+    harness.repair_kilo_project(ROOT, tmp_path)
+    assert not old.exists()
+    moved = tmp_path / ".kilo" / ".awino-backups" / "agent" / "20261228T1" / "scout.md"
+    assert moved.read_text(encoding="utf-8") == CLAUDE_STYLE
+
+
+def test_a_kilo_project_gets_copies_because_it_refuses_links(tmp_path: Path) -> None:
+    """Real Kilo: "blocked file reference outside project config scope"."""
+    target = harness.Target(Harness.KILO, tmp_path / ".kilo", "project")
+    skill = target.skills_root / "awino-debug"
+    skill.parent.mkdir(parents=True)
+    try:
+        skill.symlink_to(ROOT / "skills" / "awino-debug", target_is_directory=True)
+    except OSError:
+        pytest.skip("this machine cannot make links")
+    assert any("links" in p for p in harness.kilo_project_drift(ROOT, tmp_path))
+
+    harness.refresh_skills(ROOT, target)  # what `awino update` runs
+
+    assert not skill.is_symlink() and (skill / "SKILL.md").is_file()
+    assert (ROOT / "skills" / "awino-debug" / "SKILL.md").is_file()  # the source is untouched
+    outcomes = {a.outcome for a in harness.install(ROOT, target) if a.path.parent == skill.parent}
+    assert outcomes == {"SKIPPED"}
+    assert not any(p.is_symlink() for p in target.skills_root.iterdir())
 
 
 def test_update_refreshes_a_user_wide_setup_but_never_creates_one(
@@ -116,7 +149,24 @@ const once = sent.length
 await say("s", "and again")
 messages[1].info.error = { name: "MessageAbortedError" }
 await idle()
-console.log(JSON.stringify({ child, first, once, stopped: sent.length, sent: sent[0] }))
+const guard = async (tool, args) => {
+  try {
+    await hooks["tool.execute.before"]({ tool, sessionID: "child", callID: "c" }, { args })
+    return "ok"
+  } catch (error) {
+    return error.message
+  }
+}
+await say("s", "never touch settings.cfg")
+const patch = "*** Begin Patch\\n*** Update File: app.py\\n*** Update File: settings.cfg\\n*** End Patch"
+const guarded = [
+  await guard("edit", { filePath: "app.py" }),
+  await guard("read", { filePath: "settings.cfg" }),
+  await guard("edit", { filePath: "settings.cfg" }),
+  await guard("bash", { command: "rm settings.cfg" }),
+  await guard("apply_patch", { patchText: patch }),
+]
+console.log(JSON.stringify({ guarded, child, first, once, stopped: sent.length, sent: sent[0] }))
 """
 
 
@@ -131,6 +181,7 @@ def test_the_plugin_runs_the_same_hooks(tmp_path: Path) -> None:
     (tmp_path / "awino.mjs").write_text(plugin, encoding="utf-8")
     (tmp_path / "driver.mjs").write_text(DRIVER, encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("AWINO")}
+    env |= {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
     result = subprocess.run(
         ["node", str(tmp_path / "driver.mjs"), str(project)],
         env=env,
@@ -142,6 +193,8 @@ def test_the_plugin_runs_the_same_hooks(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     seen = json.loads(result.stdout)
+    assert seen["guarded"][:2] == ["ok", "ok"]
+    assert all('"never touch settings.cfg"' in reply for reply in seen["guarded"][2:])
     assert seen["child"] == []  # a subagent's instructions are not the human talking
     (context,) = seen["first"]
     assert context.startswith("<awino>") and "[A.W.I.N.O. |" in context

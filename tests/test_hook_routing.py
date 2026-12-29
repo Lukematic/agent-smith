@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from awino import onboarding
 
 SMITH_ROOT = Path(__file__).resolve().parents[1]
@@ -49,9 +51,8 @@ class TestHookInjectsRouting:
         # "MATCHED ... run awino dispatch" line that used to follow it is gone.
         result = _hook("pytest is failing with a ValueError in the loader", _project(tmp_path))
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "Keyword hint, ignore it silently if it does not fit: awino:awino-debug." in (
-            result.stdout
-        )
+        # 0.14.0: as a "keyword hint" it was never loaded (0 of 8 live), so say it plainly.
+        assert "SKILL FIT: awino:awino-debug. Load it" in result.stdout
         assert "MATCHED" not in result.stdout
 
     def test_an_unroutable_prompt_is_answered_directly(self, tmp_path: Path) -> None:
@@ -198,3 +199,22 @@ class TestSessionStartSurvivesCompaction:
         # Older settings may still fire it. SessionStart re-injects after compaction.
         out = self._hook("pre-compact", {"session_id": "s"}, _project(tmp_path))
         assert out == ""
+
+
+@pytest.mark.parametrize(
+    ("prompt", "skill"),
+    [
+        ("excel or a database? i keep going back and forth", "awino-decide"),
+        ("my monthly invoicing takes forever, how do i streamline it", "awino-kaizen"),
+        ("keep trying until the tests pass", "awino-ralph"),
+        ("keep going", "awino-ralph"),
+        ("i keep trying to open the file and it is empty", None),
+        ("this keeps going to the wrong folder", None),
+    ],
+)
+def test_a_plain_request_fits_the_right_skill(prompt: str, skill: str | None) -> None:
+    from awino.skill_catalog import intent_scores
+
+    scores = intent_scores(prompt)
+    best = max(scores, key=lambda name: scores[name]) if scores else None
+    assert best == skill

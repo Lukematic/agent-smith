@@ -209,8 +209,15 @@ def guidance(f: HeaderFacts) -> list[str]:
     """The header instruction, how to read the situation, and the stance."""
     out = [BEGIN + line(f), SITUATION]
     hinted = (f.skill,) if f.skill else f.alternatives
-    if hinted:
-        names = " or ".join(f"awino:{n}" if n.startswith("awino-") else n for n in hinted)
+    names = " or ".join(f"awino:{n}" if n.startswith("awino-") else n for n in hinted)
+    if f.skill:
+        # One skill backed by the human's own words. As a mere hint it was
+        # never loaded, so its method never reached the work.
+        out.append(
+            f"SKILL FIT: {names}. Load it with the skill tool before you answer and work from "
+            "it, unless their message is plainly about something else (then ignore this silently)."
+        )
+    elif hinted:
         out.append(f"Keyword hint, ignore it silently if it does not fit: {names}.")
     rules = stance.Stance.by_name(f.stance).rules.splitlines()
     out.append(f"stance {f.stance}: {' '.join(r.strip() for r in rules)}")

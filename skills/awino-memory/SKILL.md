@@ -33,14 +33,18 @@ default to editing `CLAUDE.md`. Classify and persist it immediately:
 | User intent | Canonical project store | Command |
 | --- | --- | --- |
 | mission or user outcome | `.awino/project.yaml` | `awino remember --as mission "..."` |
-| invariant business or workflow rule | `.awino/project.yaml` tenets | `awino remember --as tenet "..."` |
+| a lasting rule, correction or preference for this project | `.awino/project.yaml` tenets | `awino remember "..."` |
+| a lasting preference about them, whatever the project | `~/.awino/rules.txt` | `awino remember --everywhere "..."` |
 | quality, privacy, deployment expectation | `.awino/project.yaml` expectations | `awino remember --as expectation "..."` |
 | goal or explicit non-goal | `.awino/project.yaml` | `awino remember --as goal|non-goal "..."` |
 | repeated A.W.I.N.O. mistake | `.awino/memory/lessons.md` | append dated failure rule |
 
 `CLAUDE.md` remains team documentation, not A.W.I.N.O.'s canonical memory. Mirror a
 rule there only when the user wants every tool and human contributor to inherit it.
-The confirmed `.awino/project.yaml` is re-injected by hooks at session start and on
+Rules (tenets) reach the model on every message as soon as they are saved, confirmed project
+or not; `awino rules` lists them and `awino forget <number>` drops one. The prompt hook saves
+plainly stated ones ("from now on...", "never...") by itself.
+The rest of a confirmed `.awino/project.yaml` is re-injected by hooks at session start and on
 every user prompt, so fresh task sessions retain mission, goals, tenets, and workflow
 constraints without carrying conversation history.
 
