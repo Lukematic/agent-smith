@@ -209,7 +209,8 @@ def block(rules: list[Rule], new: list[str] | None = None) -> list[str]:
         lines.append('Only when they ask to drop one: awino forget "<number>".')
     if new:
         lines.append(
-            f"JUST SAVED as a standing rule: {'; '.join(new)}. Say so in a few words, "
+            f"JUST SAVED as a standing rule: {'; '.join(new)}. It is already on disk and every "
+            "new chat gets it; there is nothing for you to run. Say it is saved in a few words, "
             "so they can object."
         )
     lines.append(
@@ -234,6 +235,10 @@ def protected(rule: str) -> list[str]:
     names = re.split(r"\s*(?:,|\bor\b|\band\b)\s*", match.group("paths"))
     cleaned = [n.strip("`'\"").replace("\\", "/").rstrip(".") for n in names]
     return [n for n in cleaned if re.search(r"\w", n)]
+
+
+# The hooks themselves. Asked to "make the timeout 60", a model once edited these.
+OWN_FILES = (".kilo/plugin/awino.js",)
 
 
 def _covers(pattern: str, relative: str) -> bool:
@@ -269,9 +274,8 @@ def edit_decision(payload: dict, project: Path) -> dict | None:
     """Refuse a tool call that writes to something a rule puts off limits."""
     from awino import project_guard
 
-    guarded = [(r, p) for r in load(project) for p in protected(r.text)]
-    if not guarded:
-        return None
+    guarded: list[tuple[Rule | None, str]] = [(None, own) for own in OWN_FILES]
+    guarded += [(r, p) for r in load(project) for p in protected(r.text)]
     tool = payload.get("tool_name")
     data = payload.get("tool_input") or {}
     command = ""
@@ -289,7 +293,12 @@ def edit_decision(payload: dict, project: Path) -> dict | None:
             rf"(?:{_WINDOWS_WRITE.pattern})[^|;&\n]*(?<![\w-]){bare}(?![\w-])", command, re.I
         )
         hit = next((n for n in names if _covers(pattern, n)), None) or (by_name and pattern)
-        if hit:
+        if hit and rule is None:
+            return project_guard._deny(
+                f"Blocked: {hit} is A.W.I.N.O.'s own hook file, not part of this project's work. "
+                "If the human wants A.W.I.N.O. itself changed, tell them to run 'awino update'."
+            )
+        if hit and rule is not None:
             return project_guard._deny(
                 f'Blocked: {hit} is off limits by the human\'s standing rule "{rule.text}". '
                 "Do not work around it or drop the rule yourself. Do the rest another way, or "
