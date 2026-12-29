@@ -30,3 +30,11 @@ the raw transcript beside it as `.jsonl`. The project it worked on is kept under
 ## Stability
 
 Scenarios may be added. Change a check only when it is unfair, and regrade both arms.
+
+## upgrade.py
+
+Rehearses `awino update` on a machine with months of old files, then asks the real Kilo which
+agents it sees and whether the hooks reach the model. CI runs it on Linux and Windows. It tests
+committed code, so commit first.
+
+    python scripts/live/upgrade.py --kilo path/to/kilo
