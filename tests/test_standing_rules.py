@@ -87,6 +87,7 @@ def test_ordinary_talk_is_not_saved(message: str) -> None:
 def test_a_rule_reaches_every_message_of_a_new_chat(project: Path) -> None:
     first = hook(project, "prompt", "one", prompt="from now on answer in short bullets")
     assert "JUST SAVED as a standing rule: answer in short bullets" in first
+    assert "nothing for you to run" in first  # it once said the rule might not be kept
     assert "answer in short bullets" in hook(project, "session-start", "two")
     later = hook(project, "prompt", "two", prompt="update the report")
     assert "1. answer in short bullets" in later and "JUST SAVED" not in later
@@ -159,6 +160,16 @@ def test_the_guard_blocks_writes_not_reads(
     rules.add(project, "never touch settings.cfg or legacy/")
     decision = rules.edit_decision({"tool_name": tool, "tool_input": data}, project)
     assert (decision is not None) is blocked
+
+
+def test_the_agent_cannot_edit_the_hooks_that_check_it(project: Path) -> None:
+    def edit(path: str) -> dict | None:
+        call = {"tool_name": "Edit", "tool_input": {"file_path": path}}
+        return rules.edit_decision(call, project)
+
+    refused = edit(str(project / ".kilo" / "plugin" / "awino.js"))
+    assert refused is not None and "own hook file" in json.dumps(refused)
+    assert edit("src/plugin/awino.js") is None and edit("app.js") is None
 
 
 def test_the_edit_hook_refuses_in_the_humans_words(project: Path) -> None:
