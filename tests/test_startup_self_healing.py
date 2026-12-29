@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from awino import harness
 
 
@@ -65,6 +67,42 @@ def test_kilo_repair_preserves_a_human_modified_legacy_persona(tmp_path: Path) -
 
     assert legacy.read_text(encoding="utf-8") == "human persona\n"
     assert any(action.outcome == "SKIPPED" for action in actions)
+
+
+OLD_PERSONA = "---\nmode: primary\n---\n[A.W.I.N.O. | mode: <mode> | budget: <n>/3]\n"
+
+
+def test_an_old_persona_kilo_prefers_is_moved_aside_even_without_a_record(tmp_path: Path) -> None:
+    """Seen live: updated to 0.12.0, yet every chat still ran the 0.4 persona."""
+    home = _home(tmp_path)
+    project = tmp_path / "project"
+    legacy = project / ".kilo" / "agents" / "awino.md"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(OLD_PERSONA, encoding="utf-8")
+    assert any("instead of the current" in p for p in harness.kilo_project_drift(home, project))
+
+    harness.repair_kilo_project(home, project)
+
+    assert not legacy.exists()
+    kept = list((project / ".kilo" / ".awino-backups" / "agents").glob("*/awino.md"))
+    assert [k.read_text(encoding="utf-8") for k in kept] == [OLD_PERSONA]
+
+
+@pytest.mark.parametrize("where", [".config/kilo/agents", ".kilo/agents", ".kilo/agent"])
+def test_an_old_user_wide_persona_is_retired(
+    where: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = tmp_path / "user"
+    monkeypatch.setattr(Path, "home", lambda: user)
+    legacy = user / where / "awino.md"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(OLD_PERSONA, encoding="utf-8")
+
+    harness.refresh_kilo_global(_home(tmp_path))
+
+    assert not legacy.exists()
+    current = user / ".config" / "kilo" / "agent" / "awino.md"
+    assert current.is_file() == where.startswith(".config")
 
 
 def test_kilo_repair_preserves_unrelated_configuration(tmp_path: Path) -> None:

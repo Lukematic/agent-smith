@@ -130,8 +130,14 @@ def _run(event: str) -> int:
         )
         parts.extend(header_mod.guidance(facts))
         parts.extend(_rules(project, prompt_text))
-        from awino import stop_guard
+        from awino import look, stop_guard
 
+        to_open: list[str] = []
+        opened = look.looked_earlier(workspace.state_root, session_id)
+        if prompt_text and not opened and look.is_design_question(prompt_text):
+            to_open = look.worth_opening(project, prompt_text)
+            if to_open:
+                parts.append(look.instruction(to_open))
         routed = [facts.skill] if facts.skill else list(facts.alternatives)
         if session_id == "unknown":
             known = session_state.load(workspace.state_root)
@@ -164,6 +170,7 @@ def _run(event: str) -> int:
             routed,
             facts.mode,
             quiz=quiz.as_dict() if quiz else None,
+            look=to_open,
         )
         if intent and intent.source == "confirmed":
             parts.append(project_guard.project_context(intent, tenets=False))
@@ -211,7 +218,7 @@ def _run(event: str) -> int:
         # A routed skill must be loaded before the turn ends. Blocks at most
         # once per turn (stop_hook_active) and fails open on any surprise.
         from awino import focus as focus_mod
-        from awino import stop_guard
+        from awino import look, stop_guard
 
         routed = stop_guard.load(workspace.state_root)
         blocks: list[dict] | None = None
@@ -222,6 +229,8 @@ def _run(event: str) -> int:
             blocks = None
         if blocks is None:
             return 0
+        if look.looked(blocks):
+            look.note_looked(workspace.state_root, session_id)
         # Sensor: a question the agent put to the human is recorded and
         # restarts the quiz cadence, whether or not anything is blocked.
         asked = stop_guard.question_asked(blocks)
@@ -248,6 +257,7 @@ def _run(event: str) -> int:
         verdict = (
             stop_guard.unfinished(payload, workspace.state_root, blocks)
             or stop_guard.unchecked(payload, blocks, project)
+            or look.unread(payload, routed, blocks)
             or stop_guard.decide(payload, routed, blocks)
         )
         if verdict:

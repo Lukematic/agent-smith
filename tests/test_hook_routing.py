@@ -218,3 +218,15 @@ def test_a_plain_request_fits_the_right_skill(prompt: str, skill: str | None) ->
     scores = intent_scores(prompt)
     best = max(scores, key=lambda name: scores[name]) if scores else None
     assert best == skill
+
+
+def test_every_message_says_to_look_at_the_project_before_answering() -> None:
+    """Told only to restate and break down, a model skipped the file that ruled its answer out."""
+    from awino import header
+
+    for text in (
+        header.SITUATION,
+        (SMITH_ROOT / "agents" / "awino.md").read_text(encoding="utf-8"),
+    ):
+        assert "how should we" in text.lower() and "two real approaches" in text
+        assert "what may leave the machine" in text and "praise" in text
