@@ -1,4 +1,4 @@
-"""owns: gate open, gate plan approve, gate plan hold, gate plan reject, gate plan status, gate score, gate checkpoint, gate decide, gate record, gate record-completeness, gate check, gate review, gate close, gate block, gate pause, gate status, gate skill, gate contracts, debug begin, debug evidence, debug hypothesize, debug authorize-fix, debug attempt, debug verify
+"""owns: gate open, gate plan approve, gate plan hold, gate plan reject, gate plan status, gate score, gate checkpoint, gate decide, gate record, gate check, gate review, gate close, gate block, gate pause, gate status, gate skill, debug begin, debug evidence, debug hypothesize, debug authorize-fix, debug attempt, debug verify
 
 The run ledger surface: completion is earned, not asserted. Every command here
 reads or writes the project's ledger through the shared helpers in ``awino.cli``.
@@ -512,57 +512,6 @@ def gate_record(
         raise typer.Exit(1)
 
 
-@gate_app.command("record-completeness")
-def gate_record_completeness(
-    achieved: int = typer.Option(..., "--achieved", help="Units actually produced"),
-    stated: int = typer.Option(..., "--stated", help="Units the objective claims"),
-    unit: str = typer.Option("unit(s)", "--unit", help="What is being counted"),
-    accept_reduced_scope: bool = typer.Option(
-        False, "--accept-reduced-scope", help="A human explicitly accepts achieved < stated"
-    ),
-    by: str = typer.Option(None, "--by", help="Who accepted the reduced scope"),
-    reason: str = typer.Option(None, "--reason", help="Why the reduced scope is acceptable"),
-    run_id: str = typer.Option(None, "--run", help="Run id, defaults to current"),
-) -> None:
-    """Record achieved-vs-stated counts. close() refuses if achieved < stated.
-
-    A partial deliverable labeled complete is a failed task, not a partial
-    success. This exists so that gap cannot be closed by report alone -
-    only by a human explicitly recording acceptance of the reduced scope.
-    """
-    resolved = _resolve_run(run_id)
-    ledger = _ledger()
-    try:
-        record = ledger.record_completeness(
-            resolved,
-            achieved=achieved,
-            stated=stated,
-            unit=unit,
-            accept_reduced_scope=accept_reduced_scope,
-            accepted_by=by,
-            accepted_reason=reason,
-        )
-    except LedgerError as exc:
-        _ledger_error(exc)
-
-    if record.satisfied:
-        if record.accepted_reduced_scope:
-            _echo(
-                f"COMPLETENESS_ACCEPTED  {record.achieved}/{record.stated} {record.unit}  "
-                f"reduced scope accepted by {record.accepted_by}: {record.accepted_reason}"
-            )
-        else:
-            _echo(f"COMPLETENESS_MET  {record.achieved}/{record.stated} {record.unit}")
-    else:
-        _echo(f"DELIVERABLE_INCOMPLETE  {record.achieved}/{record.stated} {record.unit} achieved")
-        _echo(
-            "A partial deliverable is a failed task, not a partial success. "
-            "gate close will refuse until either the remaining units are produced "
-            "or a human records --accept-reduced-scope with --by and --reason."
-        )
-        raise typer.Exit(1)
-
-
 @gate_app.command("check")
 def gate_check(
     run_id: str = typer.Option(None, "--run", help="Run id, defaults to current"),
@@ -866,11 +815,6 @@ def gate_close(
         else:
             _echo(f"  [ ] {gate}  no evidence")
 
-    if run.completeness is not None:
-        c = run.completeness
-        mark = "x" if c.satisfied else "!"
-        _echo(f"  [{mark}] completeness  {c.achieved}/{c.stated} {c.unit}")
-
     if not verdict.can_close:
         _echo("")
         _echo(f"REFUSED  {verdict.blocked_reason}")
@@ -1033,17 +977,6 @@ def gate_skill(
     except LedgerError as exc:
         _ledger_error(exc)
     _echo(f"SKILL_{state.upper()}  {resolution.skill.name}  (total {len(run.skills_loaded)})")
-
-
-@gate_app.command("contracts")
-def gate_contracts() -> None:
-    """Show which gates each task class requires."""
-    for task_class, gates in CONTRACTS.items():
-        _echo(f"{task_class}:")
-        for gate in gates or ():
-            _echo(f"  - {gate}")
-        if not gates:
-            _echo("  (none)")
 
 
 def _git_root_for(workspace) -> Path:

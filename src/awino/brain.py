@@ -486,12 +486,6 @@ def active(state_root: Path) -> Session | None:
         return None
 
 
-def use(state_root: Path, session_id: str) -> Session:
-    session = load(state_root, session_id)
-    (state_root / BRAIN_DIR / ACTIVE_FILE).write_text(session.id, encoding="utf-8")
-    return session
-
-
 def sessions(state_root: Path) -> list[Session]:
     root = state_root / BRAIN_DIR
     if not root.is_dir():

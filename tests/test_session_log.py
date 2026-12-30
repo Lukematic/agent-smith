@@ -201,7 +201,7 @@ class TestLiveIncidentReplay:
         )
         assert "this looks similar" not in unrelated.stdout
 
-    def test_note_and_session_log_surface_a_real_correction(self, tmp_path: Path) -> None:
+    def test_note_records_a_real_correction(self, tmp_path: Path) -> None:
         env = os.environ.copy()
         env["AWINO_PROJECT"] = str(tmp_path)
         env.pop("VIRTUAL_ENV", None)
@@ -225,18 +225,12 @@ class TestLiveIncidentReplay:
         )
         assert noted.returncode == 0, noted.stdout + noted.stderr
 
-        shown = subprocess.run(
-            [sys.executable, "-m", "awino.cli", "session-log", "--session", "unknown"],
-            cwd=tmp_path,
-            env=env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=30,
-        )
-        assert shown.returncode == 0, shown.stdout + shown.stderr
-        assert "CORRECTIONS  1" in shown.stdout
-        assert "renamed config_key to configKey" in shown.stdout
+        from awino import session_log
+        from awino.paths import project_state_dir
+
+        recorded = session_log.corrections(project_state_dir(tmp_path), "unknown")
+        assert len(recorded) == 1
+        assert "renamed config_key to configKey" in recorded[0].text
 
 
 class TestConcurrentAppendsGetDistinctTurns:

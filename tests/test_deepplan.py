@@ -269,7 +269,6 @@ def test_sessions_live_in_thoughts_plans_with_an_active_pointer(project: Path) -
     assert deepplan.active(project / ".awino", project).id == session.id
     second = deepplan.start(project / ".awino", project, "Per-user notes")
     assert second.id == f"{session.id}-2"
-    assert deepplan.use(project / ".awino", project, session.id).id == session.id
     assert [s.id for s in deepplan.sessions(project)] == [session.id, second.id]
 
 

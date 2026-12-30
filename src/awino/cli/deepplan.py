@@ -1,4 +1,4 @@
-"""owns: deepplan start, deepplan stage, deepplan record, deepplan ask, deepplan answer, deepplan defer, deepplan learn, deepplan grill-done, deepplan confirm, deepplan compile, deepplan go, deepplan done, deepplan seeds, deepplan list, deepplan use
+"""owns: deepplan start, deepplan stage, deepplan record, deepplan ask, deepplan answer, deepplan defer, deepplan learn, deepplan grill-done, deepplan confirm, deepplan compile, deepplan go, deepplan done, deepplan seeds, deepplan list
 
 Deep Plan: define the problem, get grilled and challenged, break the work into
 prioritized steps, then hand the harness a plan it holds the work to. ``awino deepplan`` shows where the active session
@@ -544,16 +544,3 @@ def deepplan_list() -> None:
             where = "compile"
         flag = "*" if current and current.id == s.id else " "
         _echo(f"{flag} {s.id:<50} next: {where}")
-
-
-@deepplan_app.command("use")
-def deepplan_use(
-    session_id: str = typer.Argument(..., help="Session id from `awino deepplan list`."),
-):
-    """Switch the active session."""
-    ws = _workspace()
-    try:
-        session = deepplan.use(ws.state_root, ws.project.root, session_id)
-    except deepplan.PlanError as exc:
-        _refuse(exc)
-    _status(session)

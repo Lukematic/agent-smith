@@ -26,7 +26,6 @@ def test_manifest_provides_the_capabilities_that_matter() -> None:
     assert "cmd:best" in provides
     assert "cmd:exam" in provides
     assert "cmd:release verify" in provides
-    assert "cmd:release publish" in provides
     assert any(p.startswith("cmd:gate ") for p in provides)
     assert any(p.startswith("skill:") for p in provides)
     assert "hook:SessionStart" in provides

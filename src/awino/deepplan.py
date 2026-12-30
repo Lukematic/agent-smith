@@ -170,14 +170,6 @@ def sessions(project: Path) -> list[Session]:
     ]
 
 
-def use(state_root: Path, project: Path, session_id: str) -> Session:
-    session = load(project, str(PLANS_DIR / session_id))
-    pointer = _pointer(state_root)
-    pointer.parent.mkdir(parents=True, exist_ok=True)
-    pointer.write_text(str(session.path.relative_to(project)), encoding="utf-8")
-    return session
-
-
 # ── the grill: a question log, one open question at a time ──────────────────
 
 

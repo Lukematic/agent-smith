@@ -1,4 +1,4 @@
-"""owns: install, link, install-mode, mode-status, install-status, pointer, skills, skills-status, install-refresh, scaffold
+"""owns: install, link, install-mode, mode-status, install-status, skills, install-refresh, scaffold
 
 Getting A.W.I.N.O. into a harness and confirming it is really there. Detection
 rather than assumption: every path is read from the machine, never guessed.
@@ -293,58 +293,6 @@ def install_status_command() -> None:
             _echo(f"  {target.harness.label:<22} {target.scope:<8} {target.root}")
         _echo("")
         _echo("  awino install")
-
-
-@app.command("pointer")
-def pointer_command() -> None:
-    """Print the AGENTS.md block that makes A.W.I.N.O. discoverable in a project."""
-    _echo(harness.pointer_text(_workspace().home.root))
-
-
-@app.command("skills-status")
-def skills_status_command(
-    as_json_output: bool = typer.Option(False, "--json", help="Machine-readable output"),
-) -> None:
-    """Show whether each installed skill copy still matches source, by content
-    hash.
-
-    A substring search for a retired filename produces false positives against
-    legitimate prose that explains it no longer exists. This compares bytes.
-    """
-    workspace = _workspace()
-    awino_home = workspace.home.root
-    targets = [t for t in harness.detected(workspace.project.root) if t.harness.supports_skills]
-
-    if as_json_output:
-        payload = {
-            f"{t.harness}/{t.scope}": [
-                {"skill": d.skill, "path": str(d.path), "state": d.state}
-                for d in harness.skill_drift(awino_home, t)
-            ]
-            for t in targets
-        }
-        _echo(json.dumps(payload, indent=2))
-        return
-
-    total_drifted = 0
-    for target in targets:
-        drift = harness.skill_drift(awino_home, target)
-        label = f"{target.harness.label} ({target.scope})"
-        _echo(label)
-        for item in drift:
-            _echo(f"  {item.state:<14} {item.skill}")
-            if item.state == "drifted":
-                total_drifted += 1
-        if not drift:
-            _echo("  (no skills installed here)")
-        _echo("")
-
-    if total_drifted:
-        _echo(
-            f"DRIFTED  {total_drifted} installer-owned copy(ies) out of date; run: awino install-refresh"
-        )
-    else:
-        _echo("CURRENT  every installer-owned copy matches source")
 
 
 @app.command("install-refresh")
