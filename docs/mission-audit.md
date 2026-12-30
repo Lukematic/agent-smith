@@ -21,19 +21,16 @@ keeps the tool running. **none** serves neither.
 ## Findings
 
 1. **The tool is built for proving, and that is what gets used.** prove: 21 commands, 120 uses. The five mission tags together: 57 commands, 39 uses.
-2. **Your mission is already half built, and never run.** `loop confirm-problem`
-   (stated vs reframed problem), `loop explain` and `loop probe-answer` (you
-   explain the plan back before anything is built), `think` (devil, Feynman,
-   first principles), `review-doc` (rubric review of writing) and `brief`
-   (stakeholder explanation incl. what else we noticed): 0 uses each.
+2. **Your mission is already half built, and never run.** `think` (devil, Feynman,
+   first principles) and `review-doc` (rubric review of writing): 0 uses each.
    `awino-brain` was loaded 3 times; `awino-visualize` 26.
 3. **The instructions lead with machinery.** Of about 990 instruction lines,
    44 are about understanding (the persona's nine planning questions, not
    enforced) and none are about explaining. AWINO.md has none of either; its
    largest parts are proof (239 lines) and infrastructure (166).
-4. **23 commands serve neither the mission nor the tool's health**, mostly
+4. **21 commands serve neither the mission nor the tool's health**, mostly
    the agent-engineering book (fetch, route, drift), orchestration (floor,
-   step, auto), proof packs and repo watching.
+   step, auto) and repo watching.
 5. **Consult catches your understanding requests** and answers from an
    agent-engineering book. That is the wrong domain for your work.
 
@@ -41,8 +38,7 @@ keeps the tool running. **none** serves neither.
 
 P1 should mostly **wire existing pieces into the default path**, not build new
 ones: the brief before a plan reuses deepplan's problem stage and the
-persona's nine planning questions; "explain it back" reuses `loop explain`
-and `probe-answer`; the explanation at close reuses `brief`; critique (P2)
+persona's nine planning questions; critique (P2)
 starts from `review-doc`, `think` and the stances. New code is the gate that
 makes them happen, and routing.
 
@@ -92,9 +88,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `brain stage` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
 | `brain start` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
 | `brain use` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
-| `loop confirm-problem` | understand | 0 | which problem do we solve: stated vs reframed; never run |
-| `loop explain` | understand | 0 | you explain the plan back before build; never run |
-| `loop probe-answer` | understand | 0 | comprehension questions on the plan; never run |
 | `mission` | understand | 0 | reads what the project is for |
 | `deepplan learn` | plan | 8 | problem, grill, prioritised steps, red team: closest to the brief |
 | `deepplan start` | plan | 2 | problem, grill, prioritised steps, red team: closest to the brief |
@@ -114,30 +107,16 @@ holdout rises and wrong pushes on the whole eval do not.
 | `deepplan seeds` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
 | `deepplan use` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
 | `ladder` | plan | 0 | which artifact to author; agent-engineering lens |
-| `loop answer` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop approve` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop back` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop default` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop next` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop run delegate` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop run ralph` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop run rpi` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop status` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop suggest` | plan | 0 | RPI/Ralph/Delegate loops |
-| `loop suggest-answer` | plan | 0 | RPI/Ralph/Delegate loops |
 | `work` | plan | 0 | ready tracked work |
 | `work-close` | plan | 0 | close tracked issue with evidence |
 | `work-init` | plan | 0 | Seeds tracker |
 | `brain export` | explain | 0 | exports report and speaker notes |
-| `brief` | explain | 0 | stakeholder brief incl. what else we noticed; never run |
 | `reflect` | notice | 13 | replays requests, scores routing |
 | `note` | notice | 2 | session note |
 | `remember` | notice | 2 | explicit memory |
-| `loop close` | notice | 0 | did the loop deliver the outcome |
 | `resume` | notice | 0 | continuation state |
 | `session-log` | notice | 0 | corrections and questions |
 | `pit` | critique | 2 | does a rule rely on vigilance |
-| `loop think` | critique | 0 | thinking mode inside a loop |
 | `review-doc` | critique | 0 | rubric review of a plan or doc; never run |
 | `stance` | critique | 0 | steel-man, assumption audit, teach-back |
 | `think` | critique | 0 | critical-thinking modes incl. devil, Feynman; never run |
@@ -167,12 +146,10 @@ holdout rises and wrong pushes on the whole eval do not.
 | `update` | infra | 8 | self-update |
 | `hook` | infra | 6 | hook adapter |
 | `gate skill` | infra | 3 | records skill use |
-| `buddy health` | infra | 2 | audits the tool itself |
 | `dispatch` | infra | 2 | router behind best |
 | `doctor` | infra | 2 | install health |
 | `skills` | infra | 2 | lists skills |
 | `context` | infra | 1 | shows resolved project and home |
-| `buddy check` | infra | 0 | audits the tool itself |
 | `clean` | infra | 0 | deletes regenerable artifacts |
 | `env` | infra | 0 | explains project Python env |
 | `exam` | infra | 0 | self-test |
@@ -216,8 +193,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `gate record-completeness` | none | 0 | advanced |
 | `gate score` | none | 0 | advisory score |
 | `knowledge-update` | none | 0 | agent-engineering book upkeep |
-| `proof export` | none | 0 | FAIR proof packs |
-| `proof verify` | none | 0 | FAIR proof packs |
 | `registry-json` | none | 0 | book index dump |
 | `step` | none | 0 | state-machine stepping |
 | `watch` | none | 0 | polls repos |

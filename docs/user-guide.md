@@ -525,43 +525,6 @@ awino gate skill awino-delegate --state used --reason "assignments dispatched"
 
 A recommendation is not proof that a skill was loaded or used.
 
-## Proof packs and continuous hygiene
-
-Two mechanisms keep claims honest after the work is done.
-
-**Proof packs.** `awino proof export` bundles the mission, the hash-bound
-approved plan, the ledger trail, the test evidence, the outcome verdicts, and
-the stakeholder brief into one directory with a SHA-256 index of every file.
-`awino proof verify <pack-dir>` re-checks the whole bundle from the pack alone —
-no project access needed. It fails and names the file when a hash does not
-match, when the trail is out of order, when a verdict names a loop the trail
-never ran, or when the brief claims something the pack does not contain.
-
-```bash
-awino proof export --out ./proof-pack
-awino proof verify ./proof-pack   # PROOF OK, or PROOF INVALID naming the file
-```
-
-**Continuous hygiene.** `awino buddy` reports state health; it now also reports
-repo health on three lenses: dead code, docs coverage (every command and every
-skill documented), and docs drift (the generated command reference still
-matches live `--help`). Two tiers for dead code:
-
-- **Fast (default):** static. Ruff F401 over the project — unused imports are
-  the cheapest reliable dead-code signal. Seconds, no test run.
-- **Deep (`awino buddy health --deep`):** runs the full suite under coverage and
-  flags modules and functions the suite never executed. Minutes, and a
-  candidate is not a conviction: entry points, plugin hooks, and human
-  vocabulary can be intentionally unreferenced.
-
-`awino buddy --fix` regenerates `docs/commands.md` from live `--help` when the
-reference drifts — the content comes from the code, never invented; commands
-with no help text are marked `[DRAFT]` for a human to describe. It never
-deletes code and never invents prose: dead-code findings stay prompts for a
-human. Honest limit: the drift check compares the generated reference against
-live help, so it catches wording changes and missing rows, not behavioral
-changes the help text does not describe.
-
 ## Checkpoint and resume
 
 Persist a phase boundary before stopping or compacting a session:
@@ -836,9 +799,6 @@ Since 0.9.10 hooks are fast, measured on Windows against 0.9.9 (best of 5):
   `.awino/project.yaml` and no open run the tool-call hook has nothing to check, so the
   launcher exits before Python starts: 1.19 s to 0.19 s per Bash, Edit or
   Write call. With a confirmed project it runs and takes about 0.48 s.
-- **Docs coverage checks only A.W.I.N.O.'s own docs.** `awino buddy` used to
-  list every A.W.I.N.O. command as undocumented in any project with a
-  `docs/` folder. Outside the A.W.I.N.O. repo it now prints one skipped line.
 - **Hook output is UTF-8.** Session start echoes your recent messages; an
   arrow or emoji in one used to crash it on Windows.
 
@@ -870,7 +830,6 @@ Expect the controller to:
 | `UNDERSTAND_FIRST` on plan approve | Run `awino understand`, answer the brief with the agent, then `awino understand confirm --by human --quote "<your words>"`. Or skip it with `awino understand waive`. |
 | Hooks feel slow | Time one: `Measure-Command { '{}' \| awino hook prompt }`. Over a second usually means the plugin has no `.venv` and is searching for a Python: run any `awino` command once to build it. |
 | `AWINO DEGRADED` appears | That hook failed and its checks did not run. The reason is in the message and in `.awino/hook-errors.log`. |
-| `awino buddy` lists many `DOCS_COVERAGE` lines | Update to 0.9.10; earlier versions checked your project's `docs/` for A.W.I.N.O.'s own commands. |
 | Health refuses | Run `awino doctor` without `--fast`, follow each printed remedy, and rerun it. |
 | Seeds unavailable | Continue without tracking, or install `sd` and run `awino work-init` with approval. |
 | Plan suddenly invalid | Run `awino gate plan status`; review and approve the changed bytes/path/scope again. |
@@ -902,9 +861,6 @@ Expect the controller to:
 | `awino resume` | Display durable continuation state. |
 | `awino gate status` | Show gate progress and blockers. |
 | `awino gate close` | Compute whether the run can close. |
-| `awino proof export [--out <dir>]` | Export a FAIR proof pack: mission, approved-plan hash, ledger trail, test evidence, verdicts, brief, SHA-256 index. |
-| `awino proof verify <pack-dir>` | Re-verify a proof pack from the pack alone; names the file on failure. |
-| `awino buddy health [--deep]` | Repo hygiene: dead code, docs coverage, docs drift. `--deep` runs the suite under coverage. |
 | `awino work-close` | Close a linked seed using gate evidence. |
 | `awino update-preflight` | Snapshot state and attempt a safe fast-forward update. |
 | `awino rollback <BACKUP>` | Restore project state from a preflight snapshot. |

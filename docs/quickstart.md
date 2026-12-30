@@ -71,9 +71,7 @@ Never pushes.
 awino best --end
 ```
 
-Summary, lesson check, mission refresh. Records a session-end marker
-(`SESSION_END_MARKED`); `awino buddy check` counts these markers as completed
-sittings and runs a catch-up session-end order when none exist.
+Summary, lesson check, mission refresh.
 
 ## Talking to it
 
