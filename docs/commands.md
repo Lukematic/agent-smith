@@ -69,6 +69,7 @@ from live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino gate plan reject` | Reject the current plan. |
 | `awino gate plan status` | Show whether the current plan approval... |
 | `awino gate record` | Execute a command and record its real exit... |
+| `awino gate record-completeness` | Record achieved-vs-stated counts. |
 | `awino gate review` | Independent completion review, run before... |
 | `awino gate score` | Print an advisory score computed only from... |
 | `awino gate skill` | Validate and persist truthful skill... |

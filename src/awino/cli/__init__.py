@@ -293,6 +293,7 @@ app.add_typer(release.release_app, name="release")
 # each still runs, and docs/commands.md still lists every command.
 QUIET_COMMANDS = frozenset(
     {
+        "gate record-completeness",
         "delegate",
         "drift",
         "fetch",

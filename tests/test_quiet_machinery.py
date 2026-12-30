@@ -21,7 +21,7 @@ runner = CliRunner()
 
 def test_every_quiet_name_is_a_real_command() -> None:
     assert set(registered_command_names()) >= QUIET_COMMANDS
-    assert len(QUIET_COMMANDS) == 15
+    assert len(QUIET_COMMANDS) == 16
 
 
 def _rows(output: str) -> set[str]:
@@ -36,7 +36,7 @@ def test_quiet_commands_leave_help_but_mission_commands_stay() -> None:
     assert not {"knowledge-update", "drift", "fetch"} & top
     assert {"understand", "explain", "critique", "best", "gate"} <= top
     gate_rows = _rows(runner.invoke(cli.app, ["gate", "--help"]).output)
-    assert not {"checkpoint", "score"} & gate_rows
+    assert not {"record-completeness", "checkpoint", "score"} & gate_rows
     assert {"open", "close", "record", "plan"} <= gate_rows
 
 

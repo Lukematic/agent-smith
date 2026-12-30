@@ -72,6 +72,7 @@ PRE_SPLIT_COMMANDS = frozenset(
         "gate plan reject",
         "gate plan status",
         "gate record",
+        "gate record-completeness",
         "gate review",
         "gate score",
         "gate skill",
@@ -258,8 +259,8 @@ class TestCommandSurfaceIsUnchanged:
         )
 
     def test_command_count_is_exactly_the_registered_set(self) -> None:
-        assert len(PRE_SPLIT_COMMANDS) == 131
-        assert len(_registered(cli.app)) == 131
+        assert len(PRE_SPLIT_COMMANDS) == 132
+        assert len(_registered(cli.app)) == 132
 
     def test_public_entry_points_survive(self) -> None:
         assert isinstance(cli.app, typer.Typer)
