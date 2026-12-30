@@ -79,7 +79,7 @@ state the problem in pieces before touching any angle on the whole.
 ## Assumptions challenged
 Each assumption the work started with, named explicitly, and what the code
 actually showed about it. An assumption left unnamed is not an assumption
-challenged — the driver checks that the section names them.
+challenged, so the section names them.
 
 ## Angles considered
 At least two different angles on the problem (other repos' conventions, the
@@ -104,10 +104,9 @@ What the code, data, or users showed that justifies the reframe (or the
 confirmation). A hunch is not evidence.
 
 ### User confirmation
-The user's recorded answer to "which do we solve?" -- paste the line from
-`awino loop confirm-problem --reframed "..." | --confirmed`. Planning cannot
-proceed on a problem the user hasn't confirmed is the right one: the driver
-refuses to advance from research until the confirmation is recorded.
+Ask the human in the chat "which do we solve?" and write their answer here in
+their words. Do not plan on a problem the human has not confirmed is the right
+one.
 
 ## Open questions
 Things the code does not answer. Do not guess.
@@ -116,9 +115,8 @@ Things the code does not answer. Do not guess.
 The three first-principles sections are required **before** any proposed
 solution: the document breaks the problem down, challenges its assumptions,
 and records the angles considered first. The applicability check is required
-too -- it is the fourth first-principles section, and the driver rejects an
-artifact that jumps to a solution (a "Solution"/"Proposal" heading) without
-them, naming the missing part.
+too -- it is the fourth first-principles section. A document that jumps to a
+solution (a "Solution"/"Proposal" heading) without them is incomplete.
 
 **Missing-input protocol.** If research needs an input, category, or capability
 that appears absent (an empty output directory, a category with no prior run,
@@ -145,7 +143,7 @@ rerun research with a sharper topic — that is the system working, not a failur
 
 ## Phase 2 — Pair-planning
 
-**Job: plan together and adjust. The agent decomposes and proposes; the human decides; the ledger captures why.**
+**Job: plan together and adjust. The agent decomposes and proposes; the human decides; the plan captures why.**
 
 Read the research document first. Then write `thoughts/pairing/YYYY-MM-DD-HHmm-<topic>.md`:
 
@@ -160,7 +158,7 @@ Two or three options, each as a `###` subheading, each with its trade-offs
 spelled out. Mark trade-offs explicitly — the word "trade-off" (or "pro:" /
 "con:") must appear under every approach. Mark the level of effort explicitly
 too — an `effort: <estimate>` line under every approach, so the human can
-compare what each costs. The driver checks for the markers, not the insight.
+compare what each costs.
 
 **Honda first:** exactly one approach is marked as the `default
 recommendation` — the Honda, the one that delivers exactly what was asked,
@@ -181,31 +179,20 @@ Explicit questions needing human input, one per line in `Qn:` format:
 
 Q1: which approach — A, B, or something else?
 Q2: who approves the plan?
-
-## Required skills
-The skill(s) each phase runs under, one `- <phase>: <skill>` item per phase
-(the driver checks this section, and the receipt gate requires a valid
-receipt for every skill named here before the loop leaves the phase):
-
-- research: awino-rpi
-- pair-plan: awino-rpi
-- plan: awino-rpi
 ```
 
-**Then stop.** The driver prints the questions verbatim. The human answers each
-with `awino loop answer --question Q1 --answer "..."`, or declares a default
-with `awino loop default --question Q2 --reason "..."`. The loop does not
-advance to planning until every question has an answer or a declared default:
-an unanswered question is a decision the plan would have to guess, and guessing
-is what this phase exists to prevent. Re-answering overwrites; the ledger keeps
-both answers.
+**Then stop.** Ask the human each question in the chat. Write each answer into
+the pairing brief, and later into the plan's decisions table. If the human
+leaves one to you, write down the assumption you are making and why. Do not plan
+while a question has neither an answer nor a written assumption: an unanswered
+question is a decision the plan would have to guess, and guessing is what this
+phase exists to prevent.
 
 ---
 
 ## Phase 3 — Plan (new session)
 
-Read the research document (Phase 1) and the pairing brief (Phase 2) first — the recorded human
-decisions are injected into your prompt as "Human decisions so far", and your
+Read the research document (Phase 1) and the pairing brief (Phase 2) first. Your
 plan's `## Decisions` section must trace every decision to a pairing question
 (`Q1`) or mark it `default:` with a reason. **Honda first:** a decision that
 chooses a candidate approach must also say whether it followed the default
@@ -231,8 +218,8 @@ thoughts/research/...
 ## Decisions made
 | Question | Answer | Rationale |
 
-One row per pairing question, referencing its `Qn:` id — the driver validates
-the trace, so a decision that answers no asked question fails validation.
+One row per pairing question, referencing its `Qn:` id. A decision that answers
+no asked question does not belong here.
 When a row chooses a candidate approach, its rationale must say whether it
 followed or overrode the default recommendation, and why.
 
@@ -314,7 +301,7 @@ beats accumulating failed attempts in one window.
 | `RESEARCH_CONTAMINATION` | opinions or fixes recorded during research |
 | `MISSING_INPUT_ANNOTATED_INSTEAD_OF_GENERATED` | absence of prior output reported as infeasibility without first searching for and running the generator |
 | `PLAN_WITHOUT_RESEARCH` | planning on assumptions instead of documented reality |
-| `UNPAIRED_PLAN` | planning with pairing questions unanswered (the driver refuses the advance) |
+| `UNPAIRED_PLAN` | planning with pairing questions unanswered |
 | `UNDERSPECIFIED_PLAN` | plan assumes context the implementer will not have |
 | `PLAN_DRIFT` | improvising during implement instead of iterating the plan |
 | `PHASE_SKIP` | moving on before the success criterion passed |
