@@ -55,12 +55,8 @@ for _stream in (sys.stdout, sys.stderr):
 
 app = typer.Typer(
     add_completion=False,
-    # NOTE: deliberately not no_args_is_help=True. Bare `awino` is the
-    # operator (the one front door): it orients on project state and narrates
-    # the single next action. invoke_without_command lets the callback below
-    # fire on a true no-args invocation; --help, --version, and every
-    # subcommand are untouched -- this only changes the no-args case, which
-    # the main callback detects via ctx.invoked_subcommand.
+    # Not no_args_is_help=True, which exits non-zero: the callback below
+    # prints the help on a true no-args invocation and exits 0.
     no_args_is_help=False,
     invoke_without_command=True,
     help="A.W.I.N.O.: knowledge harness, artifact validation, and folder hygiene.",
@@ -106,12 +102,8 @@ def main(
     """A.W.I.N.O. command group."""
     del version_requested
     if ctx.invoked_subcommand is None:
-        # Bare `awino`: the operator. --help and --version are handled before
-        # this callback runs, so this branch only fires on a true no-args
-        # invocation. Subcommand dispatch is untouched.
-        from awino import operator as _operator
-
-        raise typer.Exit(_operator.run(_workspace(), _echo))
+        typer.echo(ctx.get_help())
+        raise typer.Exit()
 
 
 def deprecated_smith_entry() -> None:
@@ -260,19 +252,15 @@ def _require_valid_plan(ledger: Ledger, run_id: str) -> None:
 # must stay at the bottom: each module imports the helpers defined here.
 from awino.cli import (  # noqa: E402
     brain,
-    brief,
-    buddy,
     critique,
     deepplan,
     dispatch,
     gate,
     install,
     knowledge,
-    loopctl,
     maintain,
     nudge,
     project,
-    proof,
     release,
     think,
     understand,
@@ -280,10 +268,7 @@ from awino.cli import (  # noqa: E402
 
 app.add_typer(brain.brain_app, name="brain")
 app.add_typer(deepplan.deepplan_app, name="deepplan")
-app.add_typer(buddy.buddy_app, name="buddy")
 app.add_typer(nudge.checkback_app, name="checkback")
-app.add_typer(loopctl.loop_app, name="loop")
-app.add_typer(proof.proof_app, name="proof")
 app.add_typer(release.release_app, name="release")
 
 
@@ -306,8 +291,6 @@ QUIET_COMMANDS = frozenset(
         "gate record-completeness",
         "gate score",
         "knowledge-update",
-        "proof export",
-        "proof verify",
         "registry-json",
         "route",
         "status",
@@ -334,18 +317,14 @@ _quiet(app)
 del (
     nudge,
     brain,
-    brief,
     critique,
     deepplan,
-    buddy,
     dispatch,
     gate,
     install,
     knowledge,
-    loopctl,
     maintain,
     project,
-    proof,
     release,
     think,
     understand,

@@ -19,10 +19,19 @@ from typer.testing import CliRunner
 from awino import cli, deepplan, ladder
 from awino.dispatch import decide
 from awino.enforce import Gate, Ledger, LedgerError
-from awino.loops import PLAN_SECTIONS
 from awino.skill_catalog import SkillCatalog
 
 ROOT = Path(__file__).parents[1]
+
+# The sections a compiled plan must carry, each with its accepted headings.
+PLAN_SECTIONS = {
+    "phases": ("phase", "phases"),
+    "scope": ("scope",),
+    "tests": ("test", "tests", "testing"),
+    "rollback": ("rollback", "roll back"),
+    "acceptance criteria": ("acceptance", "acceptance criteria", "success criteria"),
+    "decisions": ("decision", "decisions"),
+}
 
 APP = '''"""A tiny notes service."""
 

@@ -33,7 +33,6 @@ from awino import (
     recall,
     seeds,
     session_log,
-    session_markers,
     session_state,
     stance,
     stance_verify,
@@ -1221,15 +1220,12 @@ def _run_session_end_order() -> None:
     """Run the session-end order for ``awino best --end``.
 
     Factored out of best_command so tests exercise this exact code path
-    rather than a copy: run the playbook's session-end order, print its
-    lines, then record the session-end marker the buddy report counts.
+    rather than a copy: run the playbook's session-end order and print its
+    lines.
     """
     workspace = _workspace()
     tracker = seeds.Seeds(workspace.project.root)
     open_titles = [i.title for i in tracker.list_open()] if tracker.state()[0].usable else []
-    # "What moved this session" is measured against the previous session-end
-    # marker, so capture it before this run records a new one.
-    since = session_markers.last_session_end_time(workspace.state_root)
     for line in playbook.run_event(
         "session-end",
         workspace.state_root,
@@ -1237,12 +1233,6 @@ def _run_session_end_order() -> None:
         ledger=Ledger(workspace.state_root),
         open_seeds=open_titles,
     ):
-        _echo(line)
-    marker = session_markers.record_session_end(workspace.state_root)
-    _echo(f"SESSION_END_MARKED  {marker}")
-    from awino import working_memory
-
-    for line in working_memory.Checklist(workspace.state_root).moves_summary_lines(since):
         _echo(line)
 
 
@@ -1263,8 +1253,8 @@ def best_command(
 
     `awino best "<words>"` starts a trip and walks the machine as far as it can
     on its own: locate, route, ladder, budget. `awino best` alone runs the whole
-    startup chain in order - start (doctor --fast, orientation), the
-    session-start playbook, then the buddy report - so the human gets the full
+    startup chain in order - start (doctor --fast, orientation), then the
+    session-start playbook - so the human gets the full
     picture without remembering subcommands. It stops only where
     a human is genuinely needed - approve the cost, answer a question, decide at a
     stop, or do the work at EXECUTE - and tells you the one flag to pass back.
@@ -1289,19 +1279,6 @@ def best_command(
             open_seeds=open_titles,
         ):
             _echo(line)
-        _echo("")
-        # The checklist is the now: compact brief (focus + blocked), never a
-        # dump, so the human starts the session knowing what's in flight.
-        from awino import working_memory
-
-        for line in working_memory.Checklist(workspace.state_root).brief_lines():
-            _echo(line)
-        _echo("")
-        # The chain ends with the buddy report (read-only): the human sees
-        # mechanism effectiveness without remembering another subcommand.
-        from awino.cli.buddy import buddy_check as _buddy_check
-
-        _buddy_check(fix=False)
         _echo("")
         from awino import machine as _m
 

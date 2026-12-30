@@ -129,38 +129,6 @@ def test_hook_output_survives_characters_the_console_code_page_lacks(tmp_path: P
     assert "→" in result.stdout.decode("utf-8")
 
 
-# ── buddy: docs coverage is about A.W.I.N.O.'s own docs ────────────────────
-
-
-def _buddy_health(project: Path) -> str:
-    result = subprocess.run(
-        [sys.executable, "-m", "awino.cli", "buddy", "health"],
-        cwd=project,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        env=_env(project),
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    return result.stdout
-
-
-def test_buddy_skips_docs_coverage_in_a_user_project(tmp_path: Path) -> None:
-    project = _project(tmp_path, "user-project")
-    (project / "docs").mkdir()
-    (project / "docs" / "guide.md").write_text("# Our guide\n", encoding="utf-8")
-    out = _buddy_health(project)
-    assert "skipped: not the A.W.I.N.O. repo" in out
-    assert "has no documentation" not in out
-
-
-def test_buddy_still_checks_docs_coverage_in_the_awino_repo() -> None:
-    out = _buddy_health(ROOT)
-    assert "skipped: not the A.W.I.N.O. repo" not in out
-    assert "DOCS_COVERAGE" in out
-
-
 # ── launcher: sync once, exec the venv, skip idle PreToolUse ───────────────
 
 FAKE_UV = """#!/bin/sh
