@@ -696,6 +696,13 @@ Roo, Cline and Codex have no hooks here; there it is an instruction the agent ha
 leaning, and the agent is given the names of the README, docs and data that bear on it. A long
 answer given without opening anything is sent back once.
 
+**It cleans up as it codes (0.15.0).** A coding request brings the one principle that fits it:
+simplest version, replace instead of add, or same behaviour with less code. When the agent
+finishes, the code it touched is checked once: TODOs, hidden errors, functions nested more than
+two levels deep, and files that only grow. If something is wrong it goes back once to be fixed.
+So a small change in a messy function also tidies that function. Say "only change that line" if
+you want nothing else touched. The nesting check reads Python; the others read any language.
+
 **Replies start with `budget: 0/3`?** Kilo is loading a persona from before 0.5. Run
 `awino update` in the project, reload Kilo and start a new chat. The old copy is moved to
 `.awino-backups`.

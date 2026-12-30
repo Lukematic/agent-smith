@@ -7,6 +7,10 @@ plugin, and grades them with checks the agent never sees.
 ## Contents
 
 - `bench.py` - the scenarios, their hidden checks and the runner.
+- `pileup.py` - five requests in a row on one file, old version against new. Run it before
+  changing the coding rules in `agents/awino.md` or `src/awino/coding.py`, and
+  drop the change if the code stops working or ends longer.
+- `upgrade.py` - an update on a machine full of old files.
 
 ## Usage
 

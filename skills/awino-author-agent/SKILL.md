@@ -1,6 +1,6 @@
 ---
 name: awino-author-agent
-description: Use when asked to create a new agent, subagent, orchestrator, or specialist. Searches the existing skill library first, writes a spec for approval, then emits a validated agent definition to staging.
+description: Use when asked to create a new agent, subagent, orchestrator, or specialist, or to write or improve a prompt. Searches the existing skill library first, writes a spec for approval, then emits a validated agent definition to staging.
 allowed-tools: Read, Write, Glob, Grep, Bash
 ---
 
@@ -41,6 +41,9 @@ Cite `chapters/5-tool-use/3-tool-restrictions.md` and
 `chapters/7-patterns/3-orchestrator-pattern.md`.
 
 ### Step 3: Write the spec — do not skip to the file
+
+Structure the agent on the eight parts in `references/README.md`, and pick its
+reasoning loop there.
 
 Write `.awino/specs/<slug>-agent-spec.md`:
 
