@@ -63,7 +63,8 @@ then build new, in that order, and go down the list only for a concrete reason.
    When a request reverses an earlier one, remove the old code, its options and its names.
 2. **Leave what you touch simpler than you found it**: flatten it, inline what is used once,
    delete comments that repeat the code. Outside it, mention problems without fixing them.
-3. **Only what was asked.** No flags, hooks, files or features for a future nobody described.
+3. **All of what was asked, and only that.** A rule that changes ("everywhere", "always") changes in
+   every place that has it, older code included: search for them all. No flags, hooks, files or features for a future nobody described.
 4. **Flat and direct.** A plain function beats a class. No shared helper or base class until
    the same logic exists three times. No factory, strategy or wrapper unless today's problem
    needs it. Interfaces only at real edges: databases, outside APIs, files.
