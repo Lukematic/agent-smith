@@ -1,7 +1,6 @@
-"""owns: release verify, release publish, release push, release tag
+"""owns: release verify
 
-`awino release`: verify the artifact, then gate publish/push/tag behind
-explicit authorization."""
+`awino release`: verify the artifact."""
 
 from __future__ import annotations
 
@@ -14,7 +13,7 @@ from awino.cli import registered_command_names
 
 release_app = typer.Typer(
     no_args_is_help=True,
-    help="Verify the artifact and gate releases behind explicit authorization.",
+    help="Verify the artifact before a release.",
 )
 
 
@@ -59,62 +58,3 @@ def verify_command(
         for problem in report.problems:
             typer.echo(f"  - {problem}")
         raise typer.Exit(1) from None
-
-
-def _guarded(action: str, authorize: bool, root: str | None) -> None:
-    try:
-        result = _release.release_gate(
-            _resolve_root(root),
-            action=action,
-            authorize=authorize,
-            commands=registered_command_names(),
-        )
-    except _release.AuthorizationRequired as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(3) from None
-    except _release.ReleaseRefused as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from None
-    typer.echo(
-        f"AUTHORIZED  {result.action}: artifact verified ({len(result.capabilities)} capabilities)"
-    )
-    typer.echo(f"NOTE  {result.note}")
-
-
-@release_app.command("publish")
-def publish_command(
-    authorize: bool = typer.Option(
-        False, "--authorize", help="Explicit, separate authorization to publish."
-    ),
-    root: str | None = typer.Option(
-        None, "--root", help="Artifact root to verify (default: this A.W.I.N.O. checkout)."
-    ),
-) -> None:
-    """Publish the artifact. Refuses without --authorize."""
-    _guarded("publish", authorize, root)
-
-
-@release_app.command("push")
-def push_command(
-    authorize: bool = typer.Option(
-        False, "--authorize", help="Explicit, separate authorization to push."
-    ),
-    root: str | None = typer.Option(
-        None, "--root", help="Artifact root to verify (default: this A.W.I.N.O. checkout)."
-    ),
-) -> None:
-    """Push the artifact. Refuses without --authorize."""
-    _guarded("push", authorize, root)
-
-
-@release_app.command("tag")
-def tag_command(
-    authorize: bool = typer.Option(
-        False, "--authorize", help="Explicit, separate authorization to tag."
-    ),
-    root: str | None = typer.Option(
-        None, "--root", help="Artifact root to verify (default: this A.W.I.N.O. checkout)."
-    ),
-) -> None:
-    """Tag the artifact. Refuses without --authorize."""
-    _guarded("tag", authorize, root)

@@ -2,8 +2,8 @@
 skill, deterministically, or state why it cannot.
 
 This is step 1 of the elevator operator's trip (match), kept strictly separate
-from steps 3-7 (dispatch, wait, verify, route, record) in ``run_dispatch`` and
-the portable ``open_floor`` / ``close_floor`` pair further down this module.
+from steps 3-7 (dispatch, wait, verify, route, record) in the portable
+``open_floor`` / ``close_floor`` pair further down this module.
 Routing must be safe to call speculatively - with no filesystem write and no
 subprocess - so a caller can ask "what would this route to?" before spending any
 budget.
@@ -21,14 +21,11 @@ import json
 import subprocess
 import time
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
 from awino.enforce import MAX_ATTEMPTS, Ledger
-from awino.health import Health, Result, run_all
-from awino.paths import AwinoPaths
 from awino.skill_catalog import (
     Recommendation,
     Skill,
@@ -40,20 +37,12 @@ from awino.skill_catalog import (
 from awino.spawn import (
     Assignment,
     Role,
-    Runner,
     SpawnResult,
-    current_depth,
-    spawn_one,
 )
-from awino.spawn import verify as spawn_verify
 from awino.task_contract import (
     TaskContract,
     render_contract_block,
 )
-
-HealthCheck = Callable[..., list[Result]]
-SpawnExecutor = Callable[[Assignment, Path, Path, Runner], SpawnResult]
-DispatchVerifier = Callable[[SpawnResult, Assignment, Path], SpawnResult]
 
 # The skill dispatched when independent verification of a floor fails and the
 # request itself did not already name a debugging need. Rerouting to a fixed,
@@ -163,96 +152,11 @@ def decide(request: str, catalog: SkillCatalog) -> DispatchDecision:
     )
 
 
-@dataclass(frozen=True)
-class Preflight:
-    """Whether it is currently safe to dispatch into this project at all.
-
-    This is the mechanical form of "something is off with you - go to this
-    floor first": a precondition check that runs before any capability is
-    spawned, entirely from already-existing reads (health.run_all and
-    Ledger.inspect_current), so it adds no new source of truth to keep in sync.
-    """
-
-    ok: bool
-    blockers: tuple[str, ...]
-    reroute_to: str | None
-    detail: str
-
-
-def preflight(
-    ledger: Ledger,
-    paths: AwinoPaths,
-    *,
-    health_check: HealthCheck = run_all,
-) -> Preflight:
-    """Check project health and the active run's own state before dispatch.
-
-    Pure read: calls ``health_check`` and ``ledger.inspect_current`` only,
-    performs no write of its own. A caller may check this speculatively before
-    committing to any dispatch.
-    """
-    results = health_check(paths, fast=True)
-    failing = [r for r in results if r.health is Health.FAIL]
-    if failing:
-        detail = "; ".join(
-            f"{r.name}: {r.detail} ({r.remedy})" if r.remedy else f"{r.name}: {r.detail}"
-            for r in failing
-        )
-        return Preflight(
-            ok=False,
-            blockers=tuple(r.name for r in failing),
-            reroute_to=None,
-            detail=f"project health failing: {detail}",
-        )
-
-    inspected = ledger.inspect_current()
-    if inspected.status == "active" and inspected.run is not None:
-        run = inspected.run
-        pending = next(
-            (
-                item
-                for item in reversed(run.checkpoints)
-                if item.pending_decision is not None and item.selected_decision is None
-            ),
-            None,
-        )
-        if pending is not None:
-            return Preflight(
-                ok=False,
-                blockers=("pending_decision",),
-                reroute_to=None,
-                detail=f"active run has an unresolved decision: {pending.pending_decision}",
-            )
-
-        failed_gates = sorted(
-            {
-                item.gate
-                for item in ledger.evidence(run.run_id)
-                if not item.passed and not item.command.startswith("ATTEST ")
-            }
-        )
-        if failed_gates:
-            names = ", ".join(failed_gates)
-            return Preflight(
-                ok=False,
-                blockers=tuple(failed_gates),
-                reroute_to="awino-debug",
-                detail=(
-                    f"active run {run.run_id} has a failing recorded gate "
-                    f"({names}); resolve it before dispatching into new work"
-                ),
-            )
-
-    return Preflight(ok=True, blockers=(), reroute_to=None, detail="preconditions satisfied")
-
-
 class DispatchOutcome(StrEnum):
     """Every way one dispatch trip may end. No silent fourth state."""
 
     COMPLETE = "complete"
-    UNVERIFIED = "unverified"
     BLOCKED = "blocked"
-    QUESTION = "question"
     MAX_ITERATIONS = "max-iterations"
     REVISE = "revise"
 
@@ -266,14 +170,6 @@ class DispatchFloor:
     skill: str
     result: SpawnResult
     verified: bool | None
-
-
-@dataclass(frozen=True)
-class DispatchResult:
-    outcome: DispatchOutcome
-    floors: tuple[DispatchFloor, ...]
-    reason: str
-    decision: DispatchDecision | None = None
 
 
 def _build_assignment(
@@ -331,224 +227,25 @@ def _persist_floor(ledger: Ledger, run_id: str, floor: DispatchFloor, budget: in
     )
 
 
-def _persist_route(
-    ledger: Ledger,
-    run_id: str,
-    floor_number: int,
-    actor: str,
-    outcome: DispatchOutcome,
-    detail: str,
-    budget: int,
-) -> None:
-    ledger.append_artifact(
-        run_id,
-        "dispatch-route",
-        actor,
-        {"budget": budget, "detail": detail, "floor": floor_number, "outcome": outcome.value},
-    )
-    ledger.checkpoint(
-        run_id,
-        phase=f"dispatch-floor-{floor_number}",
-        summary=f"{outcome.value}: {detail}",
-        next_action="finish dispatch"
-        if outcome is DispatchOutcome.COMPLETE
-        else "route to next floor or stop",
-    )
-
-
 def _terminal(
     ledger: Ledger,
     run_id: str,
     outcome: DispatchOutcome,
-    floors: list[DispatchFloor],
-    reason: str,
     budget: int,
-    decision: DispatchDecision | None = None,
     *,
-    floors_used: int | None = None,
-) -> DispatchResult:
-    """Record the trip's end. ``floors_used`` defaults to the floors seen in this
-    process; the portable floor path passes it explicitly because earlier floors
-    live only in the ledger."""
+    floors_used: int,
+) -> None:
+    """Record the trip's end. ``floors_used`` is passed explicitly because earlier
+    floors live only in the ledger."""
     ledger.append_artifact(
         run_id,
         "dispatch-terminal",
         "dispatch-engine",
         {
             "budget": budget,
-            "floors_used": len(floors) if floors_used is None else floors_used,
+            "floors_used": floors_used,
             "outcome": outcome.value,
         },
-    )
-    return DispatchResult(outcome, tuple(floors), reason, decision)
-
-
-def run_dispatch(
-    ledger: Ledger,
-    run_id: str,
-    request: str,
-    catalog: SkillCatalog,
-    paths: AwinoPaths,
-    awino_home: Path,
-    project: Path,
-    runner: Runner,
-    verification: str,
-    *,
-    file_scope: list[str],
-    confirmed_budget: bool,
-    max_floors: int = MAX_ATTEMPTS,
-    execute: SpawnExecutor = spawn_one,
-    verify_fn: DispatchVerifier = spawn_verify,
-    depth: Callable[[], int] = current_depth,
-    health_check: HealthCheck = run_all,
-    contract: TaskContract | None = None,
-) -> DispatchResult:
-    """The full trip: match -> confirm -> dispatch -> wait -> verify -> route -> record.
-
-    A completion claim alone never produces COMPLETE. ``verify_fn`` must set
-    ``SpawnResult.verified`` to ``True`` for a floor to count as done; ``False``
-    reroutes to REMEDIATION_SKILL carrying the exact failure text forward, and
-    ``None`` (never checked) reports UNVERIFIED rather than silently trusting
-    the claim.
-    """
-    if not 1 <= max_floors <= MAX_ATTEMPTS:
-        raise ValueError(f"max_floors must be between 1 and {MAX_ATTEMPTS}")
-    budget = max_floors
-
-    if not confirmed_budget:
-        return _terminal(
-            ledger,
-            run_id,
-            DispatchOutcome.BLOCKED,
-            [],
-            "explicit budget confirmation required",
-            budget,
-        )
-    if depth() >= 1:
-        return _terminal(
-            ledger,
-            run_id,
-            DispatchOutcome.BLOCKED,
-            [],
-            "nested dispatch execution is refused",
-            budget,
-        )
-
-    decision = decide(request, catalog)
-    if decision.confidence != "high":
-        return _terminal(
-            ledger,
-            run_id,
-            DispatchOutcome.QUESTION,
-            [],
-            decision.question or decision.rationale,
-            budget,
-            decision,
-        )
-    assert decision.skill is not None
-
-    pre = preflight(ledger, paths, health_check=health_check)
-    if not pre.ok:
-        return _terminal(ledger, run_id, DispatchOutcome.BLOCKED, [], pre.detail, budget, decision)
-
-    if contract is not None:
-        # Approval is asked at brief-review time, not mid-spawn. The
-        # canonical check reads the STORED contract, not the passed object:
-        # a custom executor bypasses spawn_one, so only the file on disk is
-        # authoritative for revision, staleness, and the approval binding.
-        from awino.paths import project_state_dir
-        from awino.task_contract import check_contract_ref, load_contract
-
-        state_root = project_state_dir(project)
-        problems = check_contract_ref(state_root, contract.to_ref())
-        if problems:
-            return _terminal(
-                ledger,
-                run_id,
-                DispatchOutcome.BLOCKED,
-                [],
-                "contract refused: " + "; ".join(problems),
-                budget,
-                decision,
-            )
-        # The stored contract is the single source from here on: a tampered
-        # passed object cannot inject content the grant did not cover.
-        contract = load_contract(state_root, contract.plan_id, contract.contract_id)
-
-    floors: list[DispatchFloor] = []
-    feedback: str | None = None
-    skill = pre.reroute_to or decision.skill.name
-    for number in range(1, budget + 1):
-        assignment = _build_assignment(
-            request, skill, number, feedback, file_scope, verification, contract
-        )
-        spawned = execute(assignment, awino_home, project, runner)
-        spawned = verify_fn(spawned, assignment, project)
-        floor = DispatchFloor(number, skill, spawned, spawned.verified)
-        floors.append(floor)
-        _persist_floor(ledger, run_id, floor, budget)
-
-        if spawned.verified is True:
-            _persist_route(
-                ledger,
-                run_id,
-                number,
-                spawned.invocation_id or spawned.agent_id,
-                DispatchOutcome.COMPLETE,
-                "verified",
-                budget,
-            )
-            return _terminal(
-                ledger,
-                run_id,
-                DispatchOutcome.COMPLETE,
-                floors,
-                f"verified complete on floor {number}",
-                budget,
-                decision,
-            )
-
-        if spawned.verified is None:
-            _persist_route(
-                ledger,
-                run_id,
-                number,
-                spawned.invocation_id or spawned.agent_id,
-                DispatchOutcome.UNVERIFIED,
-                "no verification result recorded",
-                budget,
-            )
-            return _terminal(
-                ledger,
-                run_id,
-                DispatchOutcome.UNVERIFIED,
-                floors,
-                "the floor's completion claim was never independently verified",
-                budget,
-                decision,
-            )
-
-        # spawned.verified is False: reroute, carrying the exact failure forward.
-        feedback = spawned.output_tail or "independent verification failed with no detail"
-        skill = REMEDIATION_SKILL
-        _persist_route(
-            ledger,
-            run_id,
-            number,
-            spawned.invocation_id or spawned.agent_id,
-            DispatchOutcome.BLOCKED,
-            feedback,
-            budget,
-        )
-
-    return _terminal(
-        ledger,
-        run_id,
-        DispatchOutcome.MAX_ITERATIONS,
-        floors,
-        f"did not verify within {budget} floor(s)",
-        budget,
-        decision,
     )
 
 
@@ -811,7 +508,7 @@ def open_floor(
         raise ValueError("a real verification command is required")
 
     if contract is not None:
-        # Same rule as run_dispatch: approval is asked at brief-review time.
+        # Approval is asked at brief-review time.
         # The canonical check reads the STORED contract: the portable floor
         # prompt executes outside spawn_one, so only the file on disk is
         # authoritative for revision, staleness, and the approval binding.
@@ -914,7 +611,7 @@ def _close_review_floor(ledger: Ledger, run_id: str, payload: dict) -> FloorResu
     )
 
     if verdict == "SHIP":
-        _terminal(ledger, run_id, DispatchOutcome.COMPLETE, [], "", max_floors, floors_used=floor)
+        _terminal(ledger, run_id, DispatchOutcome.COMPLETE, max_floors, floors_used=floor)
         ledger.checkpoint(
             run_id,
             phase=f"dispatch-review-{floor}",
@@ -946,7 +643,7 @@ def _close_review_floor(ledger: Ledger, run_id: str, payload: dict) -> FloorResu
 
     outcome = DispatchOutcome.MAX_ITERATIONS if verdict == "REVISE" else DispatchOutcome.BLOCKED
     detail = feedback if verdict else f"no valid verdict at {verdict_path}"
-    _terminal(ledger, run_id, outcome, [], detail, max_floors, floors_used=floor)
+    _terminal(ledger, run_id, outcome, max_floors, floors_used=floor)
     ledger.checkpoint(
         run_id,
         phase=f"dispatch-review-{floor}",
@@ -1005,8 +702,8 @@ def close_floor(ledger: Ledger, run_id: str, project: Path) -> FloorResult:
         tail = str(exc)
     verified = exit_code == 0
 
-    # The same DispatchFloor shape run_dispatch persists, so the ledger holds
-    # one record format whether the worker was a subprocess or the harness.
+    # The ledger holds one record format whether the worker was a subprocess or
+    # the harness.
     result = SpawnResult(
         agent_id=f"dispatch-f{floor}-{skill}",
         outcome="VERIFIED" if verified else "FAILED_VERIFICATION",
@@ -1024,8 +721,6 @@ def close_floor(ledger: Ledger, run_id: str, project: Path) -> FloorResult:
             ledger,
             run_id,
             DispatchOutcome.COMPLETE,
-            [],
-            "",
             max_floors,
             floors_used=floor,
         )
@@ -1042,8 +737,6 @@ def close_floor(ledger: Ledger, run_id: str, project: Path) -> FloorResult:
             ledger,
             run_id,
             DispatchOutcome.MAX_ITERATIONS,
-            [],
-            "",
             max_floors,
             floors_used=floor,
         )

@@ -1,4 +1,4 @@
-"""owns: start, best, header, mission, onboard, context, stance, project-bootstrap, project-scaffold, work, work-init, work-close, resume, note, ask, session-log, remember, workflow, env, setup, limits, ladder, plan
+"""owns: start, best, header, mission, onboard, context, stance, project-bootstrap, work, work-init, work-close, resume, note, ask, remember, workflow, env, setup, limits, ladder, plan
 
 The project under work: its mission, intent, toolchain, tracker, session memory,
 and the startup contract. Nothing here inspects A.W.I.N.O.'s own installation.
@@ -56,62 +56,6 @@ from awino.enforce import (
     adjudicate,
 )
 from awino.toolchain import Manager, Tool, Toolchain, tool_install_command
-
-
-@app.command("project-scaffold")
-def project_scaffold_command(
-    name: str = typer.Option(None, "--name", help="Project name; defaults to the folder name"),
-    description: str = typer.Option("", "--description", help="One-line project description"),
-    overwrite: bool = typer.Option(
-        False, "--overwrite", help="Replace an existing pyproject.toml/justfile"
-    ),
-    force: bool = typer.Option(
-        False,
-        "--i-know-this-is-the-right-folder",
-        help="Override the multi-project-container refusal",
-    ),
-) -> None:
-    """Write a fresh, generic pyproject.toml and justfile into this project.
-
-    Only for a project with no Python declaration at all - if pyproject.toml,
-    setup.py, requirements.txt, or a lockfile already exists, use 'awino
-    project-bootstrap' instead, which respects what is already there. This
-    command never reads or stores any project's name/description anywhere
-    outside the target project itself; the template is generic and ships
-    with A.W.I.N.O., the instantiated file lives only where you run this.
-
-    Refuses when this folder looks like a container of several independent
-    projects (multiple subdirectories each with their own .git/pyproject.toml/
-    package.json) rather than being a single project itself - live-caught
-    running this against exactly that shape of folder, which wrote a real
-    pyproject.toml at the wrong level before this check existed.
-    """
-    root = _workspace().project.root
-    subprojects = project_template.independent_subprojects(root)
-    if len(subprojects) >= 2 and not force:
-        _echo(
-            f"REFUSED  MULTI_PROJECT_CONTAINER  {root} contains {len(subprojects)} "
-            "independent-looking subdirectories, not itself:"
-        )
-        for item in subprojects[:8]:
-            _echo(f"  - {item.name}")
-        _echo("")
-        _echo(
-            "Run this from inside the specific subproject you mean, or pass "
-            "--i-know-this-is-the-right-folder if this container is genuinely "
-            "the intended scaffolding target."
-        )
-        raise typer.Exit(1)
-    resolved_name = name or root.name
-    results = project_template.scaffold(
-        root, resolved_name, description=description, overwrite=overwrite
-    )
-    for item in results:
-        _echo(f"{item.outcome.upper()}  {item.path.name}  {item.detail}")
-    written = [item for item in results if item.outcome == "written"]
-    if written:
-        _echo("")
-        _echo("Run 'awino project-bootstrap' next to confirm environment/tracker/runner setup.")
 
 
 @app.command("remember")
@@ -227,37 +171,6 @@ def note_command(
     session_id = session.session_id if session else "unknown"
     ask = session_log.append(workspace.state_root, session_id, kind, text, run_id=run_id)
     _echo(f"NOTED  turn={ask.turn}  kind={kind}")
-
-
-@app.command("session-log")
-def session_log_command(
-    session: str | None = typer.Option(None, "--session", help="Session id, defaults to current"),
-) -> None:
-    """Show this session's recorded corrections and unresolved agent questions.
-
-    Read-only inspection of the log 'awino note' and the UserPromptSubmit
-    hook write to. Corrections are the most direct evidence that an earlier
-    instruction was not honored.
-    """
-    workspace = _workspace()
-    if session is None:
-        current = session_state.load(workspace.state_root)
-        session = current.session_id if current else "unknown"
-    corrections = session_log.corrections(workspace.state_root, session)
-    unresolved = session_log.unresolved_questions(workspace.state_root, session)
-    _echo(f"SESSION  {session}")
-    if corrections:
-        _echo(f"CORRECTIONS  {len(corrections)}")
-        for item in corrections:
-            _echo(f"  turn={item.turn}  {item.text}")
-    else:
-        _echo("CORRECTIONS  none recorded")
-    if unresolved:
-        _echo(f"UNRESOLVED_QUESTIONS  {len(unresolved)}")
-        for item in unresolved:
-            _echo(f"  turn={item.turn}  {item.text}")
-    else:
-        _echo("UNRESOLVED_QUESTIONS  none")
 
 
 @app.command("workflow")

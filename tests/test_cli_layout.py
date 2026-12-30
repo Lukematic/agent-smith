@@ -33,7 +33,6 @@ CLI_PACKAGE = SRC / "cli"
 PRE_SPLIT_COMMANDS = frozenset(
     {
         "ask",
-        "auto",
         "best",
         "clean",
         "config-review",
@@ -45,7 +44,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "debug hypothesize",
         "debug verify",
         "delegate",
-        "dispatch",
         "doctor",
         "drift",
         "exam",
@@ -58,9 +56,7 @@ PRE_SPLIT_COMMANDS = frozenset(
         "gate check",
         "gate checkpoint",
         "gate close",
-        "gate contracts",
         "gate decide",
-        "gate graph",
         "gate loop",
         "gate open",
         "gate pause",
@@ -92,7 +88,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "brain record",
         "brain stage",
         "brain start",
-        "brain use",
         "deepplan answer",
         "deepplan ask",
         "deepplan compile",
@@ -107,16 +102,13 @@ PRE_SPLIT_COMMANDS = frozenset(
         "deepplan record",
         "deepplan stage",
         "deepplan start",
-        "deepplan use",
         "mission",
         "mode-status",
         "note",
         "onboard",
         "pit",
         "plan",
-        "pointer",
         "project-bootstrap",
-        "project-scaffold",
         "push",
         "reflect",
         "checkback add",
@@ -127,10 +119,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "explain record",
         "understand confirm",
         "understand waive",
-        "registry-json",
-        "release publish",
-        "release push",
-        "release tag",
         "release verify",
         "remember",
         "rules",
@@ -140,10 +128,8 @@ PRE_SPLIT_COMMANDS = frozenset(
         "rollback",
         "route",
         "scaffold",
-        "session-log",
         "setup",
         "skills",
-        "skills-status",
         "stance",
         "step",
         "start",
@@ -153,10 +139,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "update",
         "update-preflight",
         "validate",
-        "watch",
-        "watch-add",
-        "watch-list",
-        "watch-remove",
         "work",
         "work-close",
         "work-init",
@@ -250,8 +232,8 @@ class TestCommandSurfaceIsUnchanged:
         )
 
     def test_command_count_is_exactly_the_registered_set(self) -> None:
-        assert len(PRE_SPLIT_COMMANDS) == 129
-        assert len(_registered(cli.app)) == 129
+        assert len(PRE_SPLIT_COMMANDS) == 111
+        assert len(_registered(cli.app)) == 111
 
     def test_public_entry_points_survive(self) -> None:
         assert isinstance(cli.app, typer.Typer)

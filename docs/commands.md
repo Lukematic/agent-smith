@@ -7,7 +7,6 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | Command | Purpose |
 | --- | --- |
 | `awino ask` | Check a planning question against this... |
-| `awino auto` | Drive ready Seeds through dispatch floors... |
 | `awino best` | The one door. |
 | `awino brain confirm` | Record the human's answer at a checkpoint. |
 | `awino brain export` | Copy report.md and speaker-notes.md... |
@@ -16,7 +15,6 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino brain record` | Check a stage's Markdown and store it in... |
 | `awino brain stage` | Print a stage's prompt: the structure the... |
 | `awino brain start` | Start a session. |
-| `awino brain use` | Switch the active session. |
 | `awino checkback add` | Save a decision or change, with the day to... |
 | `awino checkback close` | Record how it turned out. |
 | `awino checkback list` | Show open check-backs, past verdicts and... |
@@ -44,9 +42,7 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino deepplan seeds` | Track the plan in Seeds: an epic, one seed... |
 | `awino deepplan stage` | Print a stage's prompt: the structure the... |
 | `awino deepplan start` | Start a Deep Plan session in thoughts/plans/. |
-| `awino deepplan use` | Switch the active session. |
 | `awino delegate` | Spawn scoped subagents, refusing any plan... |
-| `awino dispatch` | Match a plain-language request to a skill,... |
 | `awino doctor` | Check A.W.I.N.O.'s own installation health. |
 | `awino drift` | Diff the local registry against upstream... |
 | `awino env` | Explain the target project's Python... |
@@ -61,9 +57,7 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino gate check` | Run the independent checks that do not... |
 | `awino gate checkpoint` | Persist resumable continuation state for a... |
 | `awino gate close` | Attempt to close a run. |
-| `awino gate contracts` | Show which gates each task class requires. |
 | `awino gate decide` | Resolve the current checkpoint decision. |
-| `awino gate graph` | Run the bounded independent... |
 | `awino gate loop` | Automatically re-invoke --cmd until it... |
 | `awino gate open` | Open a run and print the gates it must... |
 | `awino gate pause` | Explicitly pause a run. |
@@ -95,15 +89,9 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino onboard` | Run the mission-first project handshake. |
 | `awino pit` | Check whether a design relies on someone... |
 | `awino plan` | Apply the mental models to a request and... |
-| `awino pointer` | Print the AGENTS.md block that makes... |
 | `awino project-bootstrap` | Inspect project setup, or explicitly... |
-| `awino project-scaffold` | Write a fresh, generic pyproject.toml and... |
 | `awino push` | Push A.W.I.N.O.'s own clone, refusing when... |
 | `awino reflect` | Replay logged requests through the router... |
-| `awino registry-json` | Dump the registry index as JSON for... |
-| `awino release publish` | Publish the artifact. |
-| `awino release push` | Push the artifact. |
-| `awino release tag` | Tag the artifact. |
 | `awino release verify` | Verify the artifact: manifest accuracy,... |
 | `awino remember` | Persist an explicit user memory in this... |
 | `awino resume` | Show the active run's durable continuation... |
@@ -112,10 +100,8 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino route` | Show which chapters a question routes to,... |
 | `awino rules` | List the standing rules shown to the agent on every message. |
 | `awino scaffold` | Create any missing directories A.W.I.N.O. |
-| `awino session-log` | Show this session's recorded corrections... |
 | `awino setup` | Install the project's dependencies using... |
 | `awino skills` | List canonical skills with purpose and... |
-| `awino skills-status` | Show whether each installed skill copy... |
 | `awino stance` | Show, set, or detect the conversational... |
 | `awino start` | One command producing the full startup... |
 | `awino status` | Show cache age, size, and binding lesson... |
@@ -127,10 +113,6 @@ Lists the live `--help` output. Curated prose lives in `user-guide.md`.
 | `awino update` | Update A.W.I.N.O. |
 | `awino update-preflight` | Snapshot user state and safely... |
 | `awino validate` | Validate authored skills and agents. |
-| `awino watch` | Poll every configured and watchlisted... |
-| `awino watch-add` | Add a repo to the watchlist. |
-| `awino watch-list` | Show every source and watchlisted repo... |
-| `awino watch-remove` | Remove a repo from the watchlist. |
 | `awino work` | Show tracked work that is ready to start,... |
 | `awino work-close` | Close a tracked issue using gate evidence... |
 | `awino work-init` | Offer to initialize a seeds tracker, then... |
