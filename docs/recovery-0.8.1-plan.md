@@ -150,7 +150,7 @@ Files: `scripts/recovery/cutover.py`, `install.ps1`, `bin/awino.ps1`,
 - Fixture test proves switch, smoke and rollback with a fake home.
 - Real cutover on this machine: `.smith` archived under `.awino/archive/`,
   wrapper switched, `awino install-refresh` refreshes Claude plugin, Kilo, and
-  agent files; `awino skills-status` reports `CURRENT`.
+  agent files.
 
 Expected: `awino --version` from a new shell resolves to `.awino`; doctor passes.
 

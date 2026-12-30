@@ -473,11 +473,7 @@ attested. `--force` exists, but records the shortfall in the close reason.
 
 ## Gates and evidence
 
-The task class chooses the required gates. Inspect the contracts:
-
-```bash
-awino gate contracts
-```
+The task class chooses the required gates.
 
 Record command-backed evidence whenever a command can test the claim:
 
@@ -758,7 +754,7 @@ Since 0.9.13 the default surface is about your work, not the machinery:
 
 - **Quieter help.** 23 commands the mission audit (`docs/mission-audit.md`)
   found serve none of understand, plan, explain, notice or critique - book
-  upkeep (`fetch`, `route`, `drift`, `knowledge-update`), repo watching,
+  upkeep (`fetch`, `route`, `drift`, `knowledge-update`),
   orchestration floors, advanced gate tools - no longer appear in `--help`.
   Nothing was deleted: each still runs, and `docs/commands.md` lists all of
   them.

@@ -33,7 +33,7 @@ keeps the tool running. **none** serves neither.
    largest parts are proof (239 lines) and infrastructure (166).
 4. **23 commands serve neither the mission nor the tool's health**, mostly
    the agent-engineering book (fetch, route, drift), orchestration (floor,
-   step, auto), proof packs and repo watching.
+   step) and proof packs.
 5. **Consult catches your understanding requests** and answers from an
    agent-engineering book. That is the wrong domain for your work.
 
@@ -91,7 +91,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `brain record` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
 | `brain stage` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
 | `brain start` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
-| `brain use` | understand | 0 | problem, options, plan, report, speaker notes: the mission flow, barely used |
 | `loop confirm-problem` | understand | 0 | which problem do we solve: stated vs reframed; never run |
 | `loop explain` | understand | 0 | you explain the plan back before build; never run |
 | `loop probe-answer` | understand | 0 | comprehension questions on the plan; never run |
@@ -112,7 +111,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `deepplan grill-done` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
 | `deepplan list` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
 | `deepplan seeds` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
-| `deepplan use` | plan | 0 | problem, grill, prioritised steps, red team: closest to the brief |
 | `ladder` | plan | 0 | which artifact to author; agent-engineering lens |
 | `loop answer` | plan | 0 | RPI/Ralph/Delegate loops |
 | `loop approve` | plan | 0 | RPI/Ralph/Delegate loops |
@@ -135,7 +133,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `remember` | notice | 2 | explicit memory |
 | `loop close` | notice | 0 | did the loop deliver the outcome |
 | `resume` | notice | 0 | continuation state |
-| `session-log` | notice | 0 | corrections and questions |
 | `pit` | critique | 2 | does a rule rely on vigilance |
 | `loop think` | critique | 0 | thinking mode inside a loop |
 | `review-doc` | critique | 0 | rubric review of a plan or doc; never run |
@@ -168,7 +165,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `hook` | infra | 6 | hook adapter |
 | `gate skill` | infra | 3 | records skill use |
 | `buddy health` | infra | 2 | audits the tool itself |
-| `dispatch` | infra | 2 | router behind best |
 | `doctor` | infra | 2 | install health |
 | `skills` | infra | 2 | lists skills |
 | `context` | infra | 1 | shows resolved project and home |
@@ -176,7 +172,6 @@ holdout rises and wrong pushes on the whole eval do not.
 | `clean` | infra | 0 | deletes regenerable artifacts |
 | `env` | infra | 0 | explains project Python env |
 | `exam` | infra | 0 | self-test |
-| `gate contracts` | infra | 0 | shows gate contracts |
 | `install` | infra | 0 | install |
 | `install-mode` | infra | 0 | install |
 | `install-refresh` | infra | 0 | install |
@@ -184,18 +179,12 @@ holdout rises and wrong pushes on the whole eval do not.
 | `limits` | infra | 0 | probes own capabilities |
 | `link` | infra | 0 | install |
 | `mode-status` | infra | 0 | install |
-| `pointer` | infra | 0 | AGENTS.md block |
 | `project-bootstrap` | infra | 0 | project setup choices |
-| `project-scaffold` | infra | 0 | writes a pyproject |
 | `push` | infra | 0 | own clone |
-| `release publish` | infra | 0 | own release |
-| `release push` | infra | 0 | own release |
-| `release tag` | infra | 0 | own release |
 | `release verify` | infra | 0 | own release |
 | `rollback` | infra | 0 | restore state |
 | `scaffold` | infra | 0 | state dirs |
 | `setup` | infra | 0 | installs project deps |
-| `skills-status` | infra | 0 | install |
 | `start` | infra | 0 | read-only startup report |
 | `tidy` | infra | 0 | archives clutter |
 | `update-preflight` | infra | 0 | self-update |
@@ -204,26 +193,18 @@ holdout rises and wrong pushes on the whole eval do not.
 | `fetch` | none | 7 | agent-engineering book chapters; not your domain |
 | `route` | none | 3 | routes questions to book chapters |
 | `status` | none | 2 | book cache status |
-| `auto` | none | 1 | drives Seeds autonomously; opposite of plan-before-build |
 | `floor open` | none | 1 | orchestration floors; machinery |
 | `delegate` | none | 0 | parallel subagents; rarely right for KISS work |
 | `drift` | none | 0 | agent-engineering book registry upkeep |
 | `floor close` | none | 0 | orchestration floors; machinery |
 | `gate checkpoint` | none | 0 | advanced |
 | `gate decide` | none | 0 | advanced |
-| `gate graph` | none | 0 | advanced loop |
 | `gate loop` | none | 0 | advanced loop |
-| `gate record-completeness` | none | 0 | advanced |
 | `gate score` | none | 0 | advisory score |
 | `knowledge-update` | none | 0 | agent-engineering book upkeep |
 | `proof export` | none | 0 | FAIR proof packs |
 | `proof verify` | none | 0 | FAIR proof packs |
-| `registry-json` | none | 0 | book index dump |
 | `step` | none | 0 | state-machine stepping |
-| `watch` | none | 0 | polls repos |
-| `watch-add` | none | 0 | polls repos |
-| `watch-list` | none | 0 | polls repos |
-| `watch-remove` | none | 0 | polls repos |
 
 ## Skills
 
