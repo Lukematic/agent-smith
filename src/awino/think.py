@@ -8,10 +8,7 @@ decisions.md.
 
 The challenge modes -- devil, blindspot, premortem, uncomfortable,
 assumption-destroyer -- are the ones that attack the plan rather than
-explain it. They are not advisory: `awino loop run ralph` and
-`awino loop run delegate` refuse to start until one of them has been
-recorded in the project (or the human explicitly skips with a reason),
-because a plan that was never challenged is a guess with a checklist.
+explain it.
 
 Modes map onto stances where they overlap, reusing the stance machinery
 instead of duplicating it:
@@ -403,37 +400,6 @@ MODES: tuple[Mode, ...] = (
 )
 
 
-# The challenge modes: the ones that attack the plan instead of explaining
-# it. `awino loop run ralph|delegate` refuses to start until one of these
-# has been recorded in the project -- a plan that was never challenged is
-# a guess with a checklist.
-CHALLENGE_MODES: tuple[str, ...] = (
-    "devil",
-    "blindspot",
-    "premortem",
-    "uncomfortable",
-    "assumption-destroyer",
-)
-
-
-def challenge_recorded(state_root: Path) -> str | None:
-    """The challenge mode recorded in this project's decisions, if any.
-
-    Returns the mode name (e.g. "devil"), else None. Reads the
-    ``thinking:<mode>:<date>`` keys that ``record_insight`` writes, so only
-    validated, recorded thinking satisfies the gate -- a file on disk that
-    was never recorded does not count.
-    """
-    for entry in working_memory.Decisions(state_root).entries():
-        key = entry.key or ""
-        if not key.startswith("thinking:"):
-            continue
-        parts = key.split(":")
-        if len(parts) >= 2 and parts[1] in CHALLENGE_MODES:
-            return parts[1]
-    return None
-
-
 def by_name(name: str) -> Mode:
     """The mode with this name; raises ValueError for an unknown mode."""
     for mode in MODES:
@@ -769,8 +735,7 @@ _VALIDATORS = {
 # nulls signal binary/truncated content, and bidi controls can visually
 # reorder text so what was validated is not what a human reads. Plain
 # international text (CJK, Arabic, Hebrew, emoji) is unaffected: only the
-# explicit formatting controls are refused. Same policy as the artifact
-# guard in awino.loops; kept local so this module stays dependency-light.
+# explicit formatting controls are refused.
 _BIDI_CONTROLS_RE = re.compile("[\u202a-\u202e\u2066-\u2069]")
 
 

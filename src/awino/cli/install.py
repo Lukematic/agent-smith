@@ -391,7 +391,7 @@ def skills(
 
     The registry is parsed from each skill's SKILL.md at load time -- never
     hardcoded. A skill whose doc lacks a purpose/when-to-use section is
-    listed as undocumented, and buddy's docs-coverage flags it.
+    listed as undocumented.
 
     This is how A.W.I.N.O. learns where its own skills live at load time rather than
     hardcoding a directory that moves when the install location changes.

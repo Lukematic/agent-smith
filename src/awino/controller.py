@@ -1,12 +1,8 @@
 """One plan-bound durable controller.
 
-Phase 2 of the recovery: the loop controllers (``awino.loops``) and the
-machine controller (``awino.machine`` / ``awino.stepper``, driven by
-``awino best`` / ``awino step``) share one durable plan controller instead of
-each keeping their own ad-hoc state. The distinct entry points stay as
-explicit adapters -- the CLI/API surfaces do not merge, and no parallel
-controller framework is introduced: the existing controllers are retained
-and evolve through this shared service.
+The machine controller (``awino.machine`` / ``awino.stepper``, driven by
+``awino best`` / ``awino step``) and task contracts keep their state in a
+durable plan controller. Entry points bind to it through explicit adapters.
 
 Durability rules (the whole point):
 
@@ -120,7 +116,6 @@ __all__ = [
     "close_plan",
     "consult_knowledge",
     "default_budgets",
-    "for_loop",
     "for_machine",
     "for_plan",
     "grant_approval",
@@ -733,9 +728,8 @@ class PlanController:
 
 
 # ── shared services ─────────────────────────────────────────────────────
-# One implementation used by the loop controllers and the machine
-# controller alike. Entry points keep their own APIs; these are the
-# explicit adapters' shared vocabulary.
+# Entry points keep their own APIs; these are the explicit adapters' shared
+# vocabulary.
 
 
 def preflight(controller: PlanController) -> list[str]:
@@ -992,7 +986,7 @@ def answer_from_knowledge(controller: PlanController, question: str) -> dict[str
 
 # ── explicit adapters ───────────────────────────────────────────────────
 # The entry points keep their own APIs. Each adapter binds one entry point
-# (a loop, a machine run, or a bare plan) to the shared controller: same
+# (a machine run or a bare plan) to the shared controller: same
 # preflight, same approval, same review, same closure, same status.
 
 
@@ -1000,7 +994,7 @@ def answer_from_knowledge(controller: PlanController, question: str) -> dict[str
 class PlanAdapter:
     """One entry point's view of the shared controller."""
 
-    entry_point: str  # "loop" | "machine" | "plan"
+    entry_point: str  # "machine" | "plan"
     controller: PlanController
 
     def preflight(self) -> list[str]:
@@ -1074,22 +1068,6 @@ def for_plan(
             state_root, plan_id, scope=scope, budgets=budgets, verifier=verifier
         )
     return PlanAdapter(entry_point="plan", controller=controller)
-
-
-def for_loop(
-    state_root: Path,
-    loop_id: str,
-    *,
-    scope: list[str] | None = None,
-    budgets: dict[str, int] | None = None,
-    verifier: str | None = None,
-) -> PlanAdapter:
-    """Bind a loop controller's run: the loop keeps its driver and state;
-    the plan carries the durable approval/budget/event trail."""
-    controller = _get_or_create(
-        state_root, f"loop-{loop_id}", scope=scope, budgets=budgets, verifier=verifier
-    )
-    return PlanAdapter(entry_point="loop", controller=controller)
 
 
 def for_machine(
