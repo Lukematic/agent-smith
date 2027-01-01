@@ -368,7 +368,7 @@ def install_and_update(s: Story) -> None:
     a("skills", "--route", "fix a failing test", says="awino-debug")
     a("validate")
     a("validate", "--selftest")
-    a("doctor", "--fast", says="PASS")
+    a("doctor", "--fast", says="fail=0")
     a("tidy", "--dry-run")
     a("clean")
     a("fix")

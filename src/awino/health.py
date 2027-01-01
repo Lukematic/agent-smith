@@ -663,20 +663,19 @@ def as_json(results: list[Result]) -> str:
     )
 
 
-MAX_COMMITS_PAST_TAG = 15
+MAX_COMMITS_PAST_VERSION = 15
 
 
 def check_release_drift(paths: AwinoPaths) -> Result:
-    """Warn when HEAD is far past the last release tag.
+    """Warn when much has changed since the version last went up.
 
-    The plugin path installs what the marketplace published, not what is on
-    main. A week of the biggest changes shipped under an unchanged 0.6.5 and
-    every `awino update` truthfully said "already latest". Version strings do
-    not drift visibly; commit distance from the last tag does.
+    Plugin users get main, but only when its version changes. A week of the
+    biggest changes once shipped under an unchanged 0.6.5, and every
+    `awino update` truthfully said "already latest".
     """
     import subprocess
 
-    def _git(*args: str) -> str | None:
+    def _git(*args: str) -> str:
         completed = subprocess.run(
             ["git", *args],
             cwd=paths.root,
@@ -685,25 +684,19 @@ def check_release_drift(paths: AwinoPaths) -> Result:
             encoding="utf-8",
             check=False,
         )
-        return completed.stdout.strip() if completed.returncode == 0 else None
+        return completed.stdout.strip() if completed.returncode == 0 else ""
 
-    tag = _git("describe", "--tags", "--abbrev=0")
-    if tag is None:
+    bumped = _git("log", "-1", "--format=%H", "--", ".claude-plugin/plugin.json")
+    if not bumped:
+        return _ok("release_drift", "no version history here, skipping")
+    count = int(_git("rev-list", "--count", f"{bumped}..HEAD") or 0)
+    if count > MAX_COMMITS_PAST_VERSION:
         return _warn(
             "release_drift",
-            "no release tag exists; nothing marks a release boundary",
-            remedy="git tag v<version> && git push --tags",
+            f"{count} commits since the version last changed; nobody is offered them",
+            remedy="raise the version, so that 'awino update' brings the changes",
         )
-    count = _git("rev-list", "--count", f"{tag}..HEAD")
-    if count is None:
-        return _ok("release_drift", f"last tag {tag}")
-    if int(count) > MAX_COMMITS_PAST_TAG:
-        return _warn(
-            "release_drift",
-            f"{count} commits past {tag}; plugin users are running {tag}",
-            remedy="bump version, tag, push --tags",
-        )
-    return _ok("release_drift", f"{count} commit(s) past {tag}")
+    return _ok("release_drift", f"{count} commit(s) since the version last changed")
 
 
 def check_hooks_fired(paths: AwinoPaths) -> Result:

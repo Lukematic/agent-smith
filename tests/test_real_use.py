@@ -84,3 +84,27 @@ def test_the_code_stays_small() -> None:
     lines = sum(len(p.read_text(encoding="utf-8").splitlines()) for p in files)
     assert lines <= MOST_LINES
     assert len(registered_command_names()) <= MOST_COMMANDS
+
+
+def test_the_version_warning_counts_from_the_last_version_change(tmp_path: Path) -> None:
+    """It once told users they were on the last git tag, which nothing installs from."""
+    from awino import health
+    from awino.paths import AwinoPaths
+
+    def git(*args: str) -> None:
+        who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+        subprocess.run(["git", *who, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / ".claude-plugin").mkdir()
+    (tmp_path / ".claude-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "version")
+    git("tag", "v0.0.1")
+    result = health.check_release_drift(AwinoPaths(root=tmp_path))
+    assert result.health is health.Health.OK
+    for number in range(health.MAX_COMMITS_PAST_VERSION + 1):
+        git("commit", "-q", "--allow-empty", "-m", str(number))
+    result = health.check_release_drift(AwinoPaths(root=tmp_path))
+    assert result.health is health.Health.WARN
+    assert "since the version last changed" in result.detail
