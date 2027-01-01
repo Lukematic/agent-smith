@@ -350,6 +350,10 @@ class KnowledgeStore:
             response = owned.get(TREE_API, headers={"User-Agent": "awino"})
             response.raise_for_status()
             tree = response.json()
+        except httpx.HTTPStatusError as exc:
+            raise FetchError("book", "file list", exc.response.status_code) from None
+        except httpx.RequestError:
+            raise FetchError("book", "file list") from None
         finally:
             if client is None and self._client is None:
                 owned.close()

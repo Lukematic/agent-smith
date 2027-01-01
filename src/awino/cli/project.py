@@ -463,6 +463,16 @@ def work_close_command(
     _echo(f"reason  {reason_text}")
 
 
+def _mission(project: Path, state_root: Path, tracker: seeds.Seeds) -> mission.Mission:
+    """What the project is for: the human's own saved answer, else its documents."""
+    found = mission.discover(project, tracker=tracker)
+    answer = heilmeier.load(state_root).answers.get("objective", "").strip()
+    if answer:
+        found.statement, found.confidence = answer, mission.Confidence.STATED
+        found.evidence.insert(0, mission.Evidence("your own answer", answer))
+    return found
+
+
 @app.command("mission")
 def mission_command(
     as_json_output: bool = typer.Option(False, "--json", help="Machine-readable output"),
@@ -524,7 +534,7 @@ def mission_command(
             _echo("COMPLETE  all eight answered; exam commands are gate-ready")
         return
 
-    found = mission.discover(workspace.project.root, tracker=tracker)
+    found = _mission(workspace.project.root, workspace.state_root, tracker)
 
     if as_json_output:
         _echo(
@@ -1321,7 +1331,7 @@ def start_command(
 
     try:
         tracker = seeds.Seeds(workspace.project.root)
-        found = mission.discover(workspace.project.root, tracker=tracker)
+        found = _mission(workspace.project.root, workspace.state_root, tracker)
         mission_confidence = str(found.confidence)
     except Exception as exc:
         mission_confidence = f"unknown ({exc})"

@@ -53,6 +53,7 @@ EXEMPT: dict[str, str] = {
     "run": "append-only ledger, documented by its parent",
     "session": "session event logs",
     "state": "project-local generated session and run state",
+    "accounting": "which chapters each task opened, generated and gitignored",
     "assignments": "ephemeral prompt files for workers and reviewers",
     "reviews": "reviewer verdict JSON files",
     "backups": "timestamped update snapshots, generated and gitignored",

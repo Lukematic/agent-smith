@@ -30,6 +30,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yaml
+
 
 @dataclass(frozen=True)
 class Question:
@@ -138,8 +140,11 @@ def _mission_from_yaml(state_root: Path) -> str | None:
     cfg = state_root / "project.yaml"
     if not cfg.is_file():
         return None
-    m = re.search(r"^mission:\s*(.+)$", cfg.read_text(encoding="utf-8"), re.M)
-    return m.group(1).strip() if m else None
+    try:
+        data = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+    except yaml.YAMLError:
+        return None
+    return str((data or {}).get("mission") or "").strip() or None
 
 
 def load(state_root: Path) -> Catechism:

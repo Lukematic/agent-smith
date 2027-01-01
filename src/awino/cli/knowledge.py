@@ -69,7 +69,11 @@ def route(question: str = typer.Argument(..., help="The question to route")) -> 
 def drift() -> None:
     """Diff the local registry against upstream and write a drift report."""
     store = cli.KnowledgeStore(_paths())
-    result = store.drift()
+    try:
+        result = store.drift()
+    except FetchError as exc:
+        _echo(f"FETCH_FAILED  {exc}")
+        raise typer.Exit(1) from exc
     report = store.write_drift_report(result)
     _echo(
         f"UPSTREAM={result['upstream_count']}  REGISTRY={result['registry_count']}  "

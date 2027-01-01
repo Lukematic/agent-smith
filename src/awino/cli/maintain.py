@@ -42,6 +42,7 @@ from awino.enforce import (
     Gate,
     LedgerError,
 )
+from awino.knowledge import FetchError
 from awino.tidy import Finding, Tidier
 from awino.validate import BROKEN_SELFTEST, Status, discover, validate_file, validate_text
 
@@ -56,11 +57,15 @@ def knowledge_update() -> None:
     paths = _paths()
     store = cli.KnowledgeStore(paths, budget=10_000)
     refreshed = 0
-    for entry in store.manifest.entries:
-        if entry.is_stale(store.stale_days):
-            store.fetch(entry.path, entry.source_id, force=True, charge=False)
-            refreshed += 1
-    result = store.drift()
+    try:
+        for entry in store.manifest.entries:
+            if entry.is_stale(store.stale_days):
+                store.fetch(entry.path, entry.source_id, force=True, charge=False)
+                refreshed += 1
+        result = store.drift()
+    except FetchError as exc:
+        _echo(f"FETCH_FAILED  {exc}")
+        raise typer.Exit(1) from exc
     store.write_drift_report(result)
     orphans = store.orphaned_cache()
     _echo(f"refreshed={refreshed}  orphaned_cache={len(orphans)}")

@@ -302,7 +302,8 @@ def frontier(intent: ProjectIntent) -> list[Question]:
 def apply(intent: ProjectIntent, key: str, value: str) -> ProjectIntent:
     """Apply one user answer without interpreting it beyond list splitting."""
     if key not in ProjectIntent.__dataclass_fields__:
-        raise ValueError(f"unknown onboarding field {key!r}")
+        fields = ", ".join(question.key for question in QUESTIONS)
+        raise ValueError(f"unknown onboarding field {key!r}: one of {fields}")
     if key in {"goals", "tenets", "expectations", "non_goals"}:
         parsed = [part.strip() for part in value.replace("\n", ";").split(";") if part.strip()]
         setattr(intent, key, parsed)

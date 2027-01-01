@@ -235,10 +235,16 @@ def review_run(
 
     paths = _tidy_paths(root)
     tidier = Tidier(paths)
+    skipped = {Finding.EMPTY_DIR, Finding.ORPHANED_CACHE}
+    if not paths.is_home:
+        # The root allow-list names A.W.I.N.O.'s own files. Anyone else's root
+        # is laid out their way, and a plain app.py there is not clutter.
+        skipped |= {Finding.STRAY_ROOT_FILE, Finding.STRAY_ROOT_DIR}
     raw_findings = [
         item
         for item in tidier.scan()
-        if item.kind not in {Finding.EMPTY_DIR, Finding.ORPHANED_CACHE}
+        if item.kind not in skipped
+        and not (item.kind is Finding.DISPOSABLE and _git_ignores(root, item.path))
     ]
     tidy_findings = classify_tidy_findings(raw_findings, run.file_scope, root)
 
@@ -250,6 +256,14 @@ def review_run(
         tidy_findings=tidy_findings,
         changed_files=changed_files,
     )
+
+
+def _git_ignores(root: Path, path: Path) -> bool:
+    """A build folder git already ignores cannot ship, so it cannot block."""
+    result = subprocess.run(
+        ["git", "check-ignore", "-q", str(path)], cwd=str(root), capture_output=True, check=False
+    )
+    return result.returncode == 0
 
 
 def _tidy_paths(root: Path) -> AwinoPaths:

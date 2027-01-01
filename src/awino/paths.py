@@ -211,6 +211,11 @@ class AwinoPaths:
             return self.root
         return user_config_dir()
 
+    @property
+    def is_home(self) -> bool:
+        """Is ``root`` A.W.I.N.O. itself, rather than a project it works on?"""
+        return self._is_home(self.root)
+
     @staticmethod
     def _is_home(candidate: Path) -> bool:
         return all((candidate / marker).exists() for marker in HOME_MARKERS)
