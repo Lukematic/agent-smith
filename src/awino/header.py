@@ -83,7 +83,7 @@ def facts(
             ctl = PlanController.load(state_root, plan_id)
     else:
         cur = Ledger(state_root).inspect_current()
-        if cur.status == "active" and cur.run:
+        if cur.status == "active" and cur.run and cur.run.terminal_state != "paused":
             run_id, loop = cur.run.run_id, cur.run.loop
             with contextlib.suppress(Exception):
                 ctl = PlanController.load(state_root, f"machine-{run_id}")

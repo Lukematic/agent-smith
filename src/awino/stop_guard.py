@@ -334,12 +334,15 @@ _RAN_TESTS = re.compile(
 )
 
 
-def unchecked(payload: dict, blocks: list[dict], project: Path) -> dict | None:
+def unchecked(
+    payload: dict, blocks: list[dict], project: Path, *, tidy: str | None = None
+) -> dict | None:
     """Send a turn back once when it changed code and never ran the tests after.
 
     Needs no open run, because in practice nobody opens one. It names the
     project's own test command and leaves the running to the agent, so the
-    host's permissions still apply. No test command means nothing to ask for."""
+    host's permissions still apply. No test command means nothing to ask for.
+    ``tidy`` is what ``awino.coding`` found wrong with the code itself."""
     from awino.provision import discover_verification
 
     if payload.get("stop_hook_active"):
@@ -361,7 +364,7 @@ def unchecked(payload: dict, blocks: list[dict], project: Path) -> dict | None:
                 edited.clear()
     found = discover_verification(project) if edited else None
     if found is None:
-        return None
+        return {"decision": "block", "reason": tidy} if tidy else None
     names = ", ".join(dict.fromkeys(re.split(r"[/\\]", p)[-1] for p in edited))
     return {
         "decision": "block",
@@ -370,7 +373,9 @@ def unchecked(payload: dict, blocks: list[dict], project: Path) -> dict | None:
             f"`{found[0]}` now (from {found[1]}), or the part that covers the change if it is slow. Fix what your change broke; if a failure was there before, or it "
             "cannot run here, say so plainly. Then give the human the full reply again, with the "
             "result in one line. Do not mention this check."
-        ),
+        )
+        # A turn is sent back once, so both asks go together.
+        + (f"\n{tidy}" if tidy else ""),
     }
 
 

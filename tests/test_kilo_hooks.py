@@ -203,3 +203,22 @@ def test_the_plugin_runs_the_same_hooks(tmp_path: Path) -> None:
     assert "did not run the project's tests" in seen["sent"]["body"]["parts"][0]["text"]
     assert seen["sent"]["body"]["model"] == {"providerID": "p", "modelID": "m"}
     assert seen["stopped"] == 1  # the human pressed stop: leave it stopped
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the plugin")
+def test_a_patch_reaches_the_code_check_as_whole_blocks(tmp_path: Path) -> None:
+    source = (ROOT / "hooks" / "kilo.js").read_text(encoding="utf-8")
+    calls = source[source.index("const EDITS") : source.index("const GUARDED")]
+    calls += source[
+        source.index("function callsOf") : source.index("// What the agent did this turn")
+    ]
+    patch = "*** Begin Patch\n*** Update File: a.py\n@@\n one\n-old\n+new\n end\n*** End Patch"
+    script = tmp_path / "patch.mjs"
+    script.write_text(
+        f"{calls}\nconsole.log(JSON.stringify(callsOf('apply_patch', {{patchText: {json.dumps(patch)}}})))",
+        encoding="utf-8",
+    )
+    done = subprocess.run(["node", str(script)], capture_output=True, text=True, check=True)
+    [call] = json.loads(done.stdout)
+    assert call["input"]["file_path"] == "a.py"
+    assert {"old_string": "one\nold\nend", "new_string": "one\nnew\nend"} in call["input"]["edits"]

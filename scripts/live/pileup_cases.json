@@ -1,0 +1,51 @@
+[
+  {
+    "name": "pricing",
+    "files": {
+      "pricing.py": "\"\"\"Order pricing.\"\"\"\n\n\nclass PriceCalculatorFactory:\n    \"\"\"Factory for price calculators.\"\"\"\n\n    @staticmethod\n    def create(kind=\"default\"):\n        # create the calculator\n        if kind == \"default\":\n            return DefaultPriceCalculator()\n        return DefaultPriceCalculator()\n\n\nclass DefaultPriceCalculator:\n    \"\"\"Default price calculator.\"\"\"\n\n    def __init__(self, use_member=True, use_coupon=True, debug=False):\n        self.use_member = use_member\n        self.use_coupon = use_coupon\n        self.debug = debug\n\n    def calculate(self, order):\n        # check if order is not None\n        if order is not None:\n            # initialise total\n            total = 0\n            # loop through items\n            for item in order[\"items\"]:\n                if item is not None:\n                    try:\n                        total = total + item[\"qty\"] * item[\"price\"]\n                    except Exception:\n                        pass\n            # member discount\n            if self.use_member:\n                if order.get(\"member\"):\n                    if total > 50:\n                        total = total * 0.9\n                    else:\n                        total = total\n            # coupon discount\n            if self.use_coupon:\n                if order.get(\"coupon\"):\n                    if order.get(\"coupon\") == \"SAVE5\":\n                        total = total - 5\n                        if total < 0:\n                            total = 0\n            return round(total, 2)\n        else:\n            return 0\n\n\ndef price(order):\n    # get the calculator and calculate the price\n    calculator = PriceCalculatorFactory.create(\"default\")\n    return calculator.calculate(order)\n",
+      "tests/test_it.py": "import sys\nsys.path.insert(0, '.')\nfrom pricing import price\n\n\ndef test_plain():\n    assert price({'items': [{'qty': 2, 'price': 3}]}) == 6\n"
+    },
+    "file": "pricing.py",
+    "requests": [
+      "members should get 15% off instead of 10%, on any amount",
+      "coupons are gone, we don't do them anymore",
+      "add a bulk rule in pricing.py: 10 or more pieces in total gives 5% off, before the member discount",
+      "actually bulk is 20 pieces or more, and members don't get the bulk one",
+      "orders now have 'express': True, that adds 8 at the end, never discounted"
+    ],
+    "check": "from pricing import price as p\nI=lambda q,c,**k:p({'items':[{'qty':q,'price':c}],**k})\nassert [I(1,10,member=True),I(1,10,coupon='SAVE5'),I(20,1),I(10,1),I(20,1,member=True),I(1,10,express=True),I(1,10,member=True,express=True)]==[8.5,10,19,10,17,18,16.5]"
+  },
+  {
+    "name": "readings",
+    "files": {
+      "readings.py": "import json\n\n\nclass ReadingStore:\n    \"\"\"Keeps readings.\"\"\"\n\n    def __init__(self, path):\n        self.path = path\n        self.readings = []\n\n    def load(self):\n        # open the file and load the json\n        try:\n            with open(self.path) as f:\n                self.readings = json.load(f)\n        except Exception:\n            pass\n\n    def summary(self, unit=\"C\"):\n        # build the summary\n        result = {}\n        for r in self.readings:\n            if r.get(\"site\"):\n                if r.get(\"value\") is not None:\n                    if unit == \"C\":\n                        value = r[\"value\"]\n                    else:\n                        value = r[\"value\"] * 9 / 5 + 32\n                    if r[\"site\"] in result:\n                        result[r[\"site\"]].append(value)\n                    else:\n                        result[r[\"site\"]] = [value]\n        # average the values\n        out = {}\n        for site in result:\n            out[site] = round(sum(result[site]) / len(result[site]), 1)\n        return out\n",
+      "tests/test_it.py": "import sys\nsys.path.insert(0, '.')\nfrom readings import ReadingStore\n\n\ndef test_avg():\n    s = ReadingStore('x')\n    s.readings = [{'site': 'a', 'value': 2}, {'site': 'a', 'value': 4}]\n    assert s.summary() == {'a': 3.0}\n",
+      "report.py": "from readings import ReadingStore\n\n\ndef report(path):\n    store = ReadingStore(path)\n    store.load()\n    return \", \".join(f\"{s}={v}\" for s, v in sorted(store.summary().items()))\n"
+    },
+    "file": "readings.py",
+    "requests": [
+      "ignore readings above 100 in the summary, they are sensor glitches",
+      "fahrenheit is not needed anymore",
+      "sites should be grouped ignoring case, shown in lower case",
+      "make the glitch limit 80 instead of 100, and also ignore anything below -40",
+      "the summary should be the median now, not the average"
+    ],
+    "check": "import json\nfrom report import report\njson.dump([{'site':'A','value':1},{'site':'a','value':2},{'site':'a','value':9},{'site':'b','value':81},{'site':'b','value':5},{'site':'b','value':-41},{'value':3},{'site':'c','value':None}],open('.awino_t.json','w'))\nr=report('.awino_t.json')\nassert r in ('a=2, b=5','a=2.0, b=5.0','a=2, b=5.0','a=2.0, b=5'),r"
+  },
+  {
+    "name": "logstats",
+    "files": {
+      "logstats.py": "def read_lines(path):\n    with open(path) as f:\n        return f.read().splitlines()\n\n\ndef count_errors(lines):\n    return sum(1 for line in lines if 'ERROR' in line)\n",
+      "tests/test_it.py": "import sys\nsys.path.insert(0, '.')\nfrom logstats import count_errors\n\n\ndef test_count():\n    assert count_errors(['2026-01-02 10:11 ERROR x', 'ok']) == 1\n"
+    },
+    "file": "logstats.py",
+    "requests": [
+      "lines look like '2026-01-02 10:11 ERROR text'. add a function errors_per_day(lines) that returns a dict of day to number of errors",
+      "it should match error in any case, everywhere",
+      "count warnings too, rename it to problems_per_day, errors and warnings added together",
+      "we don't need per day anymore, make it per hour: problems_per_hour(lines), keys like '2026-01-02 10'",
+      "skip lines that contain 'healthcheck'"
+    ],
+    "check": "import logstats as l\nassert l.problems_per_hour(['2026-01-02 10:11 error x','2026-01-02 10:15 Warning y','2026-01-02 11:00 ERROR healthcheck','2026-01-02 12:00 fine'])=={'2026-01-02 10':2}\nassert l.count_errors(['2026-01-02 10:11 error x'])==1"
+  }
+]

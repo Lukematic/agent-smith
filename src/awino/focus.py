@@ -153,7 +153,8 @@ def gather(state_root: Path, project_root: Path, *, seeds: Seeds | None = None) 
     try:
         ledger = Ledger(state_root)
         current = ledger.inspect_current()
-        if current.status == "active" and current.run is not None:
+        paused = current.run is not None and current.run.terminal_state == "paused"
+        if current.status == "active" and current.run is not None and not paused:
             run_id, run_objective = current.run.run_id, current.run.objective
             brief = _brief_focus(ledger, current.run)
     except Exception:
@@ -203,6 +204,8 @@ def brief_pending(state_root: Path) -> bool:
         ledger = Ledger(state_root)
         current = ledger.inspect_current()
         if current.status != "active" or current.run is None:
+            return False
+        if current.run.terminal_state == "paused":
             return False
         brief = _brief_focus(ledger, current.run)
     except Exception:

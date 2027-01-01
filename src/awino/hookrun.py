@@ -130,8 +130,10 @@ def _run(event: str) -> int:
         )
         parts.extend(header_mod.guidance(facts))
         parts.extend(_rules(project, prompt_text))
-        from awino import look, stop_guard
+        from awino import coding, look, stop_guard
 
+        if prompt_text and (line := coding.guidance(prompt_text)):
+            parts.append(line)
         to_open: list[str] = []
         opened = look.looked_earlier(workspace.state_root, session_id)
         if prompt_text and not opened and look.is_design_question(prompt_text):
@@ -217,8 +219,8 @@ def _run(event: str) -> int:
     if event == "stop":
         # A routed skill must be loaded before the turn ends. Blocks at most
         # once per turn (stop_hook_active) and fails open on any surprise.
+        from awino import coding, look, stop_guard
         from awino import focus as focus_mod
-        from awino import look, stop_guard
 
         routed = stop_guard.load(workspace.state_root)
         blocks: list[dict] | None = None
@@ -253,10 +255,14 @@ def _run(event: str) -> int:
             and not focus_mod.brief_pending(workspace.state_root)
         ):
             routed = {**routed, "quiz": None}
+        try:
+            tidy = coding.messy(payload, blocks, workspace.state_root, project)
+        except Exception:
+            tidy = None  # a check that broke never costs the turn
         # Proof first: a due question must not use up the one block per turn.
         verdict = (
             stop_guard.unfinished(payload, workspace.state_root, blocks)
-            or stop_guard.unchecked(payload, blocks, project)
+            or stop_guard.unchecked(payload, blocks, project, tidy=tidy)
             or look.unread(payload, routed, blocks)
             or stop_guard.decide(payload, routed, blocks)
         )

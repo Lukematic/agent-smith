@@ -64,8 +64,15 @@ function contextOf(reply) {
 
 // Kilo's tool call as the calls Claude Code's hooks know. A patch can touch several files.
 function callsOf(tool, args) {
-  const patched = [...String(args?.patchText ?? "").matchAll(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm)]
-  if (patched.length) return patched.map((m) => ({ name: "Edit", input: { file_path: m[1].trim() } }))
+  const patched = String(args?.patchText ?? "").split(/^\*\*\* (?:Update|Add|Delete) File: /m).slice(1)
+  if (patched.length)
+    return patched.map((part) => {
+      const [path, ...body] = part.split(/^\*\*\* /m)[0].split("\n")
+      const side = (lines, skip) => lines.filter((l) => /^[ +-]/.test(l) && l[0] !== skip).map((l) => l.slice(1)).join("\n")
+      const edits = body.join("\n").split(/^@@.*$/m).map((hunk) => hunk.split("\n"))
+        .map((lines) => ({ old_string: side(lines, "+"), new_string: side(lines, "-") }))
+      return { name: "Edit", input: { file_path: path.trim(), edits } }
+    })
   return [{ name: EDITS[tool] ?? tool, input: { ...args, file_path: args?.filePath } }]
 }
 

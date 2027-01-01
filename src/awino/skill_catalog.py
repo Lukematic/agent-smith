@@ -339,6 +339,11 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
             r"(\w+ )?(sub-?agent|agent|assistant|bot)\b",
             _STRONG,
         ),
+        (
+            r"\b(create|write|design|improve|fix|review)( me)? (an?|the|this|my|our) "
+            r"(\w+ ){0,2}prompt\b",
+            _STRONG,
+        ),
     ),
     "awino-author-tool": (
         (
