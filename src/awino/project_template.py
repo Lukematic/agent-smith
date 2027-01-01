@@ -51,25 +51,3 @@ def independent_subprojects(root: Path) -> list[Path]:
         if any((child / marker).exists() for marker in _SUBPROJECT_MARKERS):
             found.append(child)
     return found
-
-
-def is_multi_project_container(root: Path) -> bool:
-    """Does ``root`` look like a folder holding one or more independent
-    projects that did not ask to be treated as part of ``root`` itself?
-
-    ``root`` having no project marker of its own (no .git, no
-    pyproject.toml) while containing at least one subdirectory that does is
-    enough: that subdirectory has its own declared identity, and scaffolding
-    at the parent level would silently absorb it into an unrelated project
-    it never opted into. When ``root`` itself already has a real marker, one
-    nested subproject (a vendored dependency, a git submodule) is normal and
-    must not trip this - only a genuine sibling collision does, which is a
-    rarer, harder call left to a human rather than guessed at here.
-    """
-    subprojects = independent_subprojects(root)
-    if not subprojects:
-        return False
-    root_has_its_own_marker = any((root / marker).exists() for marker in _SUBPROJECT_MARKERS)
-    if not root_has_its_own_marker:
-        return True
-    return len(subprojects) >= 2

@@ -8,7 +8,6 @@ stale or inaccurate manifest is detected instead of trusted.
 
 from __future__ import annotations
 
-import importlib.resources
 import json
 import tomllib
 from collections.abc import Sequence
@@ -138,22 +137,6 @@ def load_manifest(root: Path) -> CapabilityManifest | None:
     try:
         return CapabilityManifest.from_dict(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError, KeyError, TypeError):
-        return None
-
-
-def load_packaged_manifest() -> CapabilityManifest | None:
-    """Load the manifest shipped inside the installed package (wheel or source)."""
-    try:
-        text = (
-            importlib.resources.files("awino")
-            .joinpath(MANIFEST_FILENAME)
-            .read_text(encoding="utf-8")
-        )
-    except (OSError, FileNotFoundError):
-        return None
-    try:
-        return CapabilityManifest.from_dict(json.loads(text))
-    except (json.JSONDecodeError, KeyError, TypeError):
         return None
 
 

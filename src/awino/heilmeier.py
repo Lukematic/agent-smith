@@ -244,8 +244,6 @@ def render(state_root: Path, cat: Catechism, *, open_seeds: list[str]) -> Path:
 # a verification command ('claim -> command'), because a mission's final exam
 # is a command the ledger can run, not a sentence.
 
-REQUIRED_MISSION_FIELDS: tuple[str, str] = ("objective", "success_criteria")
-
 
 def success_criteria(cat: Catechism) -> list[str]:
     """The mission's success criteria: one statement per exam line.

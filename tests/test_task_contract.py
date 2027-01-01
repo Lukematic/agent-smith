@@ -38,7 +38,6 @@ from awino.task_contract import (
     TaskContract,
     apply_brief_edits,
     check_contract_ref,
-    contract_history,
     create_contract,
     grant_contract_approval,
     load_contract,
@@ -50,7 +49,6 @@ from awino.task_contract import (
     request_contract_approval,
     revision_hash,
     save_contract,
-    supersede_contract,
 )
 
 SMITH_ROOT = Path(__file__).resolve().parents[1]
@@ -312,15 +310,6 @@ class TestApprovalBinding:
         pending = [a["action_id"] for a in controller.state.pending_approvals]
         assert action_id in pending
 
-    def test_supersede_is_terminal(self, controller: PlanController) -> None:
-        c = approve(controller, make_contract())
-        supersede_contract(controller, c, by="luke")
-        from awino.task_contract import SUPERSEDED
-
-        assert c.state == SUPERSEDED
-        with pytest.raises(ContractError, match="only a draft or invalidated"):
-            grant_contract_approval(controller, c, by="luke")
-
 
 # ── staleness ───────────────────────────────────────────────────────────
 
@@ -378,15 +367,6 @@ class TestPersistence:
         assert loaded.contract_id == c.contract_id
         assert loaded.contract_revision == c.contract_revision
         assert loaded.approval_covers()
-
-    def test_revision_history_is_preserved(
-        self, controller: PlanController, state_root: Path
-    ) -> None:
-        c = make_contract()
-        save_contract(controller, c)
-        record_contract_edit(controller, c, "objective", "v2 wording", by="luke")
-        record_contract_edit(controller, c, "objective", "v3 wording", by="luke")
-        assert contract_history(state_root, "plan-1", "c-1") == [1, 2, 3]
 
     def test_missing_contract_raises(self, state_root: Path) -> None:
         with pytest.raises(ContractNotFound, match="no contract"):

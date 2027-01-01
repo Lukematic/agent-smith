@@ -1,104 +1,149 @@
-# Quickstart - six things to remember
+# How to use A.W.I.N.O.
 
-A.W.I.N.O. has many commands. You need six. Everything else is reachable from
-these, and `awino best` runs the written order so you do not have to recall it.
+Talk to your AI the way you already do. A.W.I.N.O. works around that conversation:
+it gives the AI what it needs before it answers, stops a few mistakes while it
+works, and checks the result before you get it back.
 
-## 1. Start a sitting
+You do not need to learn any commands to get this.
 
-```bash
-awino best
+## The features, in one picture
+
+```mermaid
+flowchart TD
+    YOU(["You type a message"]) --> BEFORE
+
+    subgraph BEFORE["1 · Before the AI answers"]
+        B1["Your mission, open job<br>and saved rules"]
+        B2["The one skill that fits<br>debug · plan · decide · brain ..."]
+        B3["A 'how should we' question:<br>the project files to read first"]
+    end
+
+    BEFORE --> DURING
+    subgraph DURING["2 · While it works"]
+        D1["Refuses edits to files<br>you said never to touch"]
+    end
+
+    DURING --> AFTER
+    subgraph AFTER["3 · Before you get the reply"]
+        A1["Code changed, tests not run?"]
+        A2["Messy code left behind?"]
+        A3["Tracked job called done,<br>but is not?"]
+    end
+
+    AFTER -- "problem: sent back once" --> DURING
+    AFTER -- "fine" --> REPLY(["Your reply"])
+    REPLY -. "rules, lessons, decisions" .-> MEM[("Saved in your project")]
+    MEM -.-> BEFORE
 ```
 
-Prints the startup report (project, mission, health, tracker, active run,
-stance), then asks the next unanswered mission question, then names the next
-ready Seed. Read-only. In a chat session, just say "start" - the agent runs it.
+Steps 1 to 3 are code that runs on every message in **Claude Code and Kilo**. In
+Cursor, Copilot, Roo and others there is no such code: the AI gets the same
+instructions, but nothing makes it follow them.
 
-## 2. Set up or repair a repo
+## Install or update
 
-```bash
-awino start --fix
-```
-
-Creates `.awino/` state, creates `.venv` when a `pyproject.toml` exists, and
-asks one yes/no question for anything that is a human decision (create a
-project file? init a tracker?). Nothing silent: every action prints
-`CREATED`/`DECLINED`/`FAILED`.
-
-## 3. Define why the project exists
-
-```bash
-awino mission --heilmeier
-awino mission --set "risks=workers ignore the skill\nlogin dependency"
-```
-
-Eight questions, asked one gap at a time in the stance each calls for.
-Exams written as `claim -> command` become verification commands — the command
-must be a real executable (on PATH or a file path); prose after `->` is rejected
-and does not satisfy the gate. The living
-document is `<state>/MISSION.md`; it regenerates on every answer, on every
-`gate close`, and at `awino best --end`. Derived insights name risks with no
-exam, exams with no command, exams wired to prose, and jargon.
-
-## 4. Do a piece of work
-
-```bash
-awino gate open bugfix "what you are fixing" --scope path/to/file.py
-awino floor open "the concrete failure, in plain words" --scope path/to/file.py
-#   ... whatever agent is present executes the printed prompt ...
-awino floor close          # re-runs verification itself; a claim alone never completes
-awino gate record tested --cmd "<real test command>"
-awino gate close           # refuses unless every gate holds; then walks you through it
-```
-
-`--verify` is discovered from `justfile`/`Makefile`/pytest; if none exists you
-must pass one. `gate close` fires the task-close order: a walkthrough of what
-changed and what was proven (`<state>/WALKTHROUGH.md`) plus three grill
-questions to test your understanding.
-
-## 5. End a sitting
-
-```bash
-awino best --end
-```
-
-Summary, lesson check, mission refresh.
-
-## Talking to it
-
-The agent's posture switches on your words - no command needed:
-
-| You say | It becomes |
+| You have | Do this |
 | --- | --- |
-| "I think we should..." | steel-man: strongest case against, first |
-| "break this down" | first-principles |
-| "so that means..." | assumption audit |
-| "teach me", "I don't understand" | teach-back with a grill at the end |
-| "research..." | intake: five sub-questions before any answer |
+| Nothing yet, Claude Code | `/plugin marketplace add Lukematic/agent-smith`, then `/plugin install awino@awino` |
+| Nothing yet, Kilo or others | [Install from a clone](install.md), then run `awino install --harness kilo` |
+| An older version | `awino update` inside your project |
 
-`awino stance` shows and sets the default. Every switch prints one `STANCE ->`
-line; nothing switches silently. `awino stance --verify --response <file>`
-runs the layer-3 stance critic — a deterministic check of a response against
-the stance's rules, heuristic by design (it catches known violations, not
-violations in new vocabulary).
+Then reload the editor and open a **new** chat. An open chat keeps the old version.
 
-## Updating
+**Is it working?** The first line of a reply reads
+`[A.W.I.N.O. | mode: ... | loop: ... | run: ...]`. If not, run `awino doctor`: its
+`hooks` line says whether A.W.I.N.O. has run in this project.
 
-```bash
-awino update
+## Just say it
+
+| You say | What happens |
+| --- | --- |
+| "what's next?" or "I'm back" | It looks at your project and recommends one next step |
+| "total() crashes with a ValueError" | Debugging: reproduce, find the cause, fix, prove it |
+| "how should we store this?" | It reads your project before giving an opinion |
+| "help me think this through" | A conversation that breaks the problem down; a report only if you want one |
+| "should I do A or B?" | One recommendation, its smallest test, a date to look back |
+| "plan this properly" | It questions you one thing at a time, then writes a plan you approve |
+| "make this email better" | Shows what is weak, a rewrite, and why |
+| "draw me a diagram of this" | A diagram, chart or slides |
+| "never edit settings.cfg" | Saved as a rule, and edits to that file are refused from now on |
+| "I told you not to..." | Saved as a rule, so you do not have to say it again |
+| "only change that line" | Switches off the tidying for that request |
+
+## For a bigger job
+
+A tracked job cannot be called finished until its checks have really passed.
+
+```mermaid
+flowchart LR
+    O["Open<br>goal and files"] --> U["Understand<br>you confirm the problem"]
+    U --> P["Plan<br>you approve"] --> B["Build"] --> R["Checks run<br>for real"]
+    R -- "fails" --> B
+    R -- "passes" --> E["Explain<br>what, why, what next"] --> C["Close"]
 ```
 
-Snapshots your mission, lessons, and ledger; pulls; restores them;
-re-provisions the environment (recreates `.venv` if lost); refreshes installed
-skill copies; runs health. New features like the mission document need no
-setup - they appear in `awino best` on first use.
+Ask the AI: *"do this as a tracked job"*. It runs these for you:
 
-## Editing the order
+```bash
+awino gate open code-change "members get 10% off" --scope shop.py --plan plan.md
+awino understand                                  # the problem, one question at a time
+awino gate plan approve --by "you"
+awino gate record tested --cmd "pytest -q"        # runs it and keeps the real result
+awino gate record-completeness --achieved 10 --stated 10
+awino gate close                                  # refuses, and says what is missing
+```
 
-`<state>/playbook.json` overrides any event's steps:
+## All the features
+
+| Feature | What it is for | Try |
+| --- | --- | --- |
+| Look around | What is this project, what is open, what is next | `awino best` |
+| Set up | Create what the project is missing | `awino start --fix` |
+| Mission | What the project is for, in your words | `awino mission --heilmeier` |
+| Rules | Say it once, it stays | `awino rules`, `awino forget 2` |
+| Tracked jobs | Done means proven | `awino gate status` |
+| Debugging | Evidence before a fix | `awino debug begin "..."` |
+| Floors | Hand over one fix; the test is rerun before it counts | `awino floor open "..."` |
+| Helpers | Several AIs at once, never on the same file | `awino delegate work.json --dry-run` |
+| Brain | A messy problem to a plain report | `awino brain start "..."` |
+| Deep plan | Questions, options, a plan you approve | `awino deepplan start "..."` |
+| Thinking tools | Challenge an idea | `awino think devil`, `awino pit` |
+| Writing | Measure and improve your text | `awino critique --text "..."` |
+| Look back | Was that decision right? | `awino checkback add "..." --expect "..."` |
+| Tasks | A list that survives chats (needs Seeds) | `awino work` |
+| Self-repair | Known failures fixed and retried | `awino heal "pytest -q"` |
+| Health | Is A.W.I.N.O. itself fine? | `awino doctor`, `awino exam` |
+| Update | New version, your files kept | `awino update`, `awino rollback` |
+
+Every command: [commands.md](commands.md). Every detail: [user guide](user-guide.md).
+
+## What it can and cannot promise
+
+| Done by code, every time (Claude Code, Kilo) | Up to the AI |
+| --- | --- |
+| Shows it your rules, mission and open job | Following the advice it was shown |
+| Refuses edits to files you banned | Keeping any other kind of rule |
+| Sends unfinished or untested work back, once | Getting it right the second time |
+| Refuses to close a job with a failing check | Choosing a check that is worth running |
+
+## If something looks wrong
+
+| You see | Do this |
+| --- | --- |
+| No `[A.W.I.N.O. ...]` line | Open a new chat, pick the `awino` agent, then `awino doctor` |
+| `budget: 0/3` in the line | An old copy is loaded: `awino update`, reload, new chat |
+| `Agent not found: .awino-backups/...` | That chat started with an old copy: open a new one |
+| `REFUSED ... health gate(s) failing` | `awino fix`; it repairs what it can and names the rest |
+| An update went badly | `awino rollback <BACKUP folder the update printed>` |
+| It nags | `awino nudge off` |
+
+## Changing what runs at the start and end
+
+`.awino/playbook.json` sets the steps of `awino best` and `gate close`:
 
 ```json
 {"session-start": ["start", "mission-gap", "next-seed"]}
 ```
 
-Known steps: `start carry-intent mission-gap next-seed walkthrough grill-offer clear-intent
-mission-refresh summary lesson-check`. Unknown steps are refused at load.
+Steps: `start carry-intent mission-gap next-seed walkthrough grill-offer clear-intent
+mission-refresh summary lesson-check`. An unknown step is refused.

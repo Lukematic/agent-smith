@@ -16,10 +16,8 @@ import pytest
 from awino.stance import (
     STANCES,
     Stance,
-    baseline_stance,
     detect,
     load_default,
-    resolve_stance,
     save_default,
 )
 
@@ -168,42 +166,6 @@ class TestChallengeMeBaseline:
         profile = tmp_path / "profile.yaml"
         profile.write_text(text, encoding="utf-8")
         return profile
-
-    def test_challenge_me_true_makes_neutral_prompt_advisor(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        profile = self._write_profile(tmp_path, "challenge_me: true\n")
-        monkeypatch.setenv("AWINO_PROFILE", str(profile))
-        resolved = resolve_stance("what time is it")
-        assert resolved is not None
-        assert resolved.name == "advisor"
-
-    def test_specific_match_still_wins_over_challenge_me(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        profile = self._write_profile(tmp_path, "challenge_me: true\n")
-        monkeypatch.setenv("AWINO_PROFILE", str(profile))
-        assert resolve_stance("teach me how the ledger works").name == "teach-back"
-
-    def test_no_profile_keeps_existing_behavior(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("AWINO_PROFILE", str(tmp_path / "no-such-file.yaml"))
-        assert resolve_stance("what time is it") is None
-        assert resolve_stance("what time is it", current="steel-man").name == "steel-man"
-
-    def test_challenge_me_false_or_missing_key_keeps_existing_behavior(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        for text in ("challenge_me: false\n", "other_key: 1\n"):
-            profile = self._write_profile(tmp_path, text)
-            monkeypatch.setenv("AWINO_PROFILE", str(profile))
-            assert resolve_stance("what time is it") is None
-
-    def test_baseline_stance_reads_explicit_path(self, tmp_path: Path) -> None:
-        assert baseline_stance(tmp_path / "nope.yaml") == "default"
-        assert baseline_stance(self._write_profile(tmp_path, "challenge_me: true\n")) == "advisor"
-        assert baseline_stance(self._write_profile(tmp_path, "challenge_me: false\n")) == "default"
 
     def test_advisor_carries_the_challenge_rules(self) -> None:
         rules = Stance.by_name("advisor").rules

@@ -172,37 +172,6 @@ def profile_path() -> Path:
     return Path(override) if override else user_config_dir() / "profile.yaml"
 
 
-_CHALLENGE_ME = re.compile(r"^challenge_me:\s*true\s*$", re.M | re.I)
-
-
-def baseline_stance(profile: Path | None = None) -> str:
-    """The baseline stance when no specific stance matches.
-
-    With ``challenge_me: true`` in ~/.awino/profile.yaml the baseline is
-    advisor (the one with the disagree-in-three-lines rules); otherwise the
-    baseline is "default", i.e. no forced stance and behavior is unchanged.
-    """
-    path = profile if profile is not None else profile_path()
-    if path.is_file() and _CHALLENGE_ME.search(path.read_text(encoding="utf-8")):
-        return "advisor"
-    return "default"
-
-
-def resolve_stance(prompt: str, current: str | None = None) -> Stance | None:
-    """Resolve a prompt to a stance: a specific match wins, else the baseline.
-
-    With ``challenge_me: true`` a neutral prompt resolves to advisor instead
-    of None; otherwise None (keep current) is returned exactly as detect()
-    would, so callers see no behavior change.
-    """
-    detected = detect(prompt)
-    if detected is not None:
-        return detected
-    if baseline_stance() == "advisor":
-        return Stance.by_name("advisor")
-    return Stance.by_name(current) if current else None
-
-
 _STANCE_LINE = re.compile(r"^stance:\s*(\S+)\s*$", re.M)
 
 

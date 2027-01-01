@@ -9,7 +9,7 @@ Long-form, task-oriented documentation for A.W.I.N.O.
 | Guide | Audience | Covers |
 | --- | --- | --- |
 | [Operating guide](operating-guide.md) | Anyone working with A.W.I.N.O. | Status and orientation, modes, loops, knowledge budget, end-to-end operation, task gates, scenarios, and glossary |
-| [Quickstart](quickstart.md) | Everyone | `awino best` as the single door, and the parts it is made of |
+| [How to use it](quickstart.md) | Everyone | One page: a picture of every feature, what to say, and what to do when something looks wrong |
 | [User guide](user-guide.md) | People pairing with A.W.I.N.O. | Setup, first session, plans, Seeds, evidence, resume, updates, and troubleshooting |
 | [Agent and harness guide](agent-guide.md) | AI agents and harness authors | Startup contract, routing, skills, run protocol, checkpoints, verification, and status reporting |
 | [Recovery 0.8.1 plan](recovery-0.8.1-plan.md) | Maintainers and users | Step-by-step verification, closure integrity, and cutover plan |
@@ -27,7 +27,7 @@ Long-form, task-oriented documentation for A.W.I.N.O.
 | [Enforcement](enforcement.md) | Gate-ledger design |
 | [Harness](harness.md) | Mental models, guides, and sensors |
 | [Skills](skills.md) | Generated canonical skill catalog |
-| [Commands](commands.md) | Generated command reference (live `--help`) |
+| [Commands](commands.md) | Every command, grouped |
 | [API keys](api-keys.md) | Provider credentials and custom gateways |
 | [Nuclear engineer walkthrough](walkthrough-nuclear-engineer.md) | Domain-support example |
 | [Presentations](presentations/README.md) | Presentation outlines and slide decks |

@@ -35,10 +35,9 @@ from pathlib import Path
 
 import yaml
 
-from awino.mission import Confidence, Mission
+from awino.mission import Mission
 from awino.paths import project_state_dir
 
-ONBOARDING_FILE = ".awino/project.yaml"  # relative name; see path_for()
 PROJECT_SCHEMA_VERSION = 2
 
 
@@ -349,9 +348,3 @@ def as_json(intent: ProjectIntent, questions: list[Question]) -> str:
         },
         indent=2,
     )
-
-
-def confirmation_required(found: Mission, intent: ProjectIntent | None) -> bool:
-    if intent and intent.source == "confirmed" and intent.confirmed_at:
-        return False
-    return found.confidence is not Confidence.STATED or not intent or not intent.complete

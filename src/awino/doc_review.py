@@ -11,7 +11,7 @@ exactly the mechanism a Task-tool-driven orchestrator does not use and a CLI
 subprocess test cannot exercise deterministically. The reviewer here is a
 pluggable callable (``ReviewerFn``): the orchestrating agent that has a real
 Task tool wires in a function that spawns the ``Role.REVIEWER`` subagent
-built by ``build_reviewer_assignment`` and returns its verdict; the CLI's own
+and returns its verdict; the CLI's own
 default reviewer (``score_document``) is a deterministic rubric scorer that
 runs standalone so ``awino review-doc`` is usable without any agent CLI at
 all. Tests inject a third kind of fake reviewer to drive the iteration caps.
@@ -31,7 +31,6 @@ from pathlib import Path
 from typing import Protocol
 
 from awino.enforce import Gate, Ledger, LedgerError, ReviewVerdict
-from awino.spawn import Assignment, Role
 
 MAX_ITERATIONS = 5
 MAX_SAME_DISAGREEMENT = 3
@@ -108,53 +107,12 @@ class DocReviewResult:
 class ReviewerFn(Protocol):
     """A pluggable reviewer: given rendered rubric prompt text, return a verdict.
 
-    The real implementation an orchestrating agent wires in spawns the
-    ``Assignment`` from ``build_reviewer_assignment`` via its Task tool and
-    parses the subagent's structured verdict. This CLI ships
+    An orchestrating agent can wire in one that spawns a subagent and parses
+    its structured verdict. This CLI ships
     ``score_document`` as the default, which needs no subagent at all.
     """
 
     def __call__(self, document_text: str, rubric: tuple[str, ...]) -> DocReviewResult: ...
-
-
-def build_reviewer_assignment(
-    agent_id: str, document_path: Path, document_text: str, kind: str
-) -> Assignment:
-    """A ``Role.REVIEWER`` assignment scoped read-only to ``document_path``.
-
-    This is what the orchestrating agent's Task tool call should spawn. The
-    CLI never spawns it itself (see module docstring); building it is as far
-    as a standalone process can responsibly go.
-    """
-    rubric = RubricKind.rubric(kind)
-    table = "\n".join(f"| {row} | |" for row in rubric)
-    objective = f"""Review the {kind} document at `{document_path}` against this fixed rubric.
-For each row, decide whether the document satisfies it. Any unmet row is an
-Issue Found and must be reported with its exact rubric category name and a
-concrete detail, so re-review can tell whether the same issue recurs.
-
-## Rubric
-
-| Category | Verdict (met / not met + detail) |
-| --- | --- |
-{table}
-
-## Document content
-
-```
-{document_text}
-```
-
-State a final verdict of exactly one of: approved, changes-requested, blocked.
-"""
-    return Assignment(
-        agent_id=agent_id,
-        role=Role.REVIEWER,
-        objective=objective,
-        file_scope=[],
-        context_paths=[str(document_path)],
-        verification="",
-    )
 
 
 def _sections(document_text: str) -> list[tuple[str, str, int]]:

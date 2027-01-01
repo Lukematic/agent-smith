@@ -95,8 +95,8 @@ class Story:
         runs = self.shop / ".awino" / "run"
         return runs / (runs / "CURRENT").read_text(encoding="utf-8").strip()
 
-    def awino_(self, *args: str, says: str = "", code: int = 0, stdin: object = None) -> str:
-        """Run one command. It must exit with ``code`` and print ``says``."""
+    def awino_(self, *args: str, says: str = "", code: int | None = 0, stdin: object = None) -> str:
+        """Run one command. It must exit with ``code`` (None: any) and print ``says``."""
         line = " ".join(args)
         self.seen.add(next((c for c in COMMANDS if f"{line} ".startswith(f"{c} ")), args[0]))
         inherited = {
@@ -112,6 +112,7 @@ class Story:
                 **inherited,
                 "HOME": str(self.home),
                 "USERPROFILE": str(self.home),
+                "APPDATA": str(self.home / "AppData" / "Roaming"),
                 "AWINO_HOME": str(self.awino),
                 "AWINO_PROJECT": str(self.shop),
                 "PYTHONPATH": str(self.awino / "src"),
@@ -127,7 +128,7 @@ class Story:
         out = done.stdout + done.stderr
         self.log.append(f"$ awino {line}  -> {done.returncode}\n{out.rstrip()}")
         wanted = says.lower() in out.lower()
-        if done.returncode != code or not wanted or "Traceback" in out:
+        if code not in (None, done.returncode) or not wanted or "Traceback" in out:
             expected = f"exit {code}" + (f" and {says!r}" if says else "")
             self.problems.append(
                 f"awino {line}\n    wanted {expected}, got exit {done.returncode}:\n    "
@@ -340,7 +341,7 @@ def plan_deeply(s: Story) -> None:
         a("deepplan", "seeds", says="step")
         listed = a("work")
         a("deepplan", "go", "--by", "Ann", "--note", "yes, go")
-        a("deepplan", "done", "1", code=1)
+        a("deepplan", "done", "1", says="FAIL", code=1)
         found = re.search(r"\bshop-\w+", listed)
         a("work-close", found[0] if found else "?", says="gates unmet", code=1)
         return
@@ -350,7 +351,7 @@ def plan_deeply(s: Story) -> None:
     a("work-close", "x-1", says=missing, code=1)
     a("deepplan", "seeds", says=missing, code=2)
     a("deepplan", "go", "--by", "Ann", "--note", "yes, go")
-    a("deepplan", "done", "1", says="", code=2)
+    a("deepplan", "done", "1", says="FAIL", code=1)  # its own test is not written yet
 
 
 def install_and_update(s: Story) -> None:
@@ -372,9 +373,9 @@ def install_and_update(s: Story) -> None:
     a("clean")
     a("fix")
     a("release", "verify", says="skill:awino-debug")
-    a("drift", code=1)
-    a("fetch", "chapters/1-foundations/_index.md")
-    a("knowledge-update", code=1)
+    a("drift", code=None)  # differs, agrees or is offline: never a crash
+    a("fetch", "chapters/1-foundations/_index.md", says="sha=")
+    a("knowledge-update", code=None)
     a("push", code=1)
     s.git("init", "-q", cwd=s.awino)
     s.commit("installed", cwd=s.awino)

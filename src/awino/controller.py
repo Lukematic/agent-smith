@@ -1045,13 +1045,6 @@ def _get_or_create(
         )
 
 
-def render_header(state_root: Path, plan_id: str | None = None) -> str:
-    """The canonical header line, built from stored facts only (see awino.header)."""
-    from awino import header
-
-    return header.render(state_root, state_root.parent, plan_id=plan_id)
-
-
 def for_plan(
     state_root: Path,
     plan_id: str,
