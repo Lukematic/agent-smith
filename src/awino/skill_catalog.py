@@ -139,8 +139,7 @@ class SkillDoc:
     ``purpose`` is the frontmatter description. ``when_to_use`` is the
     one-line answer to "when do I reach for this skill", parsed from an
     explicit section or use-line, falling back to the description's first
-    sentence. A doc with neither is undocumented -- the registry says so
-    and buddy's docs-coverage flags it.
+    sentence. A doc with neither is undocumented -- the registry says so.
     """
 
     name: str
@@ -394,7 +393,7 @@ INTENT_PHRASES: dict[str, tuple[tuple[str, int], ...]] = {
     "awino-decide": (
         (
             r"\b(torn between|can'?t decide|(going|go) back and forth|(going )?(round|around) in circles|(help me|need to) (decide|choose|make a decision)|"
-            r"should (i|we) [^.?!]{3,90}\bor (not|just|wait|stay|keep|should|stick|\w+ \w+)\b|"
+            r"should (i|we) [^.?!]{3,90}\bor (not|just|wait|stay|keep|should|stick|\w+ \w+|\w+(?=\s*\?))\b|"
             r"pros and cons|is it worth (it|\w+ing)|which (option|one) should (i|we)|"
             r"(hard|tough|big) decision|second[- ]order (effects?|thinking|consequences)|mental models?|"
             r"what would you do in my (place|position|shoes))\b",

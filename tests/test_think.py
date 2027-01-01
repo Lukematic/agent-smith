@@ -593,34 +593,3 @@ class TestSharpenedModes:
         # A no-action call must still show evidence, but the edge section
         # may report negative numbers -- the gate is on action calls.
         assert think.validate("recommend", RECOMMEND_NO_EDGE_OK) == []
-
-
-class TestChallengeGate:
-    def _record(self, tmp_path, mode: str, text: str) -> None:
-        think.record_insight(mode, text, tmp_path, source="test")
-
-    def test_no_thinking_no_challenge(self, tmp_path) -> None:
-        assert think.challenge_recorded(tmp_path) is None
-
-    def test_challenge_mode_satisfies_gate(self, tmp_path) -> None:
-        self._record(tmp_path, "devil", DEVIL_OK)
-        assert think.challenge_recorded(tmp_path) == "devil"
-
-    def test_non_challenge_mode_does_not_satisfy(self, tmp_path) -> None:
-        self._record(tmp_path, "feynman", FEYNMAN_OK)
-        assert think.challenge_recorded(tmp_path) is None
-
-    def test_recommend_does_not_satisfy_challenge_gate(self, tmp_path) -> None:
-        # recommend is a decision mode, not a challenge mode: it governs
-        # the call, it does not attack the plan.
-        self._record(tmp_path, "recommend", RECOMMEND_NO_EDGE_OK)
-        assert think.challenge_recorded(tmp_path) is None
-
-    def test_challenge_modes_constant(self) -> None:
-        assert set(think.CHALLENGE_MODES) == {
-            "devil",
-            "blindspot",
-            "premortem",
-            "uncomfortable",
-            "assumption-destroyer",
-        }

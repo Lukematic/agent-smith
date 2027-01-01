@@ -225,7 +225,6 @@ The lightest option: three lines in `AGENTS.md` or `CLAUDE.md` that make A.W.I.N
 discoverable without copying anything.
 
 ```bash
-awino pointer                 # print the block
 awino install --pointer       # append it to AGENTS.md or CLAUDE.md
 ```
 

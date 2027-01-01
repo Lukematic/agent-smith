@@ -145,13 +145,10 @@ PROBES: tuple[Probe, ...] = (
     Probe(
         "hook.routes",
         ("hook", "prompt"),
-        "MATCHED awino-debug",
+        "SKILL FIT: awino:awino-debug",
         stdin=json.dumps({"prompt": "pytest is failing with a ValueError"}),
     ),
-    Probe("auto.reachable", ("auto", "--max-seeds", "1", "--dry-run"), "READY"),
-    Probe("graph.reachable", ("gate", "graph", "--help"), "worker"),
     Probe("loop.reachable", ("gate", "loop", "--help"), "iterations"),
-    Probe("skills.status", ("skills-status",), "DRIFTED"),
 )
 
 

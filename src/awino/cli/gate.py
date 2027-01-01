@@ -1,4 +1,4 @@
-"""owns: gate open, gate plan approve, gate plan hold, gate plan reject, gate plan status, gate score, gate checkpoint, gate decide, gate record, gate record-completeness, gate check, gate review, gate close, gate block, gate pause, gate status, gate skill, gate contracts, debug begin, debug evidence, debug hypothesize, debug authorize-fix, debug attempt, debug verify
+"""owns: gate open, gate plan approve, gate plan hold, gate plan reject, gate plan status, gate score, gate checkpoint, gate decide, gate record, gate record-completeness, gate check, gate review, gate close, gate block, gate pause, gate status, gate skill, debug begin, debug evidence, debug hypothesize, debug authorize-fix, debug attempt, debug verify
 
 The run ledger surface: completion is earned, not asserted. Every command here
 reads or writes the project's ledger through the shared helpers in ``awino.cli``.
@@ -1033,17 +1033,6 @@ def gate_skill(
     except LedgerError as exc:
         _ledger_error(exc)
     _echo(f"SKILL_{state.upper()}  {resolution.skill.name}  (total {len(run.skills_loaded)})")
-
-
-@gate_app.command("contracts")
-def gate_contracts() -> None:
-    """Show which gates each task class requires."""
-    for task_class, gates in CONTRACTS.items():
-        _echo(f"{task_class}:")
-        for gate in gates or ():
-            _echo(f"  - {gate}")
-        if not gates:
-            _echo("  (none)")
 
 
 def _git_root_for(workspace) -> Path:

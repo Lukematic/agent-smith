@@ -1,4 +1,4 @@
-"""owns: start, best, header, mission, onboard, context, stance, project-bootstrap, project-scaffold, work, work-init, work-close, resume, note, ask, session-log, remember, workflow, env, setup, limits, ladder, plan
+"""owns: start, best, header, mission, onboard, context, stance, project-bootstrap, work, work-init, work-close, resume, note, ask, remember, workflow, env, setup, limits, ladder, plan
 
 The project under work: its mission, intent, toolchain, tracker, session memory,
 and the startup contract. Nothing here inspects A.W.I.N.O.'s own installation.
@@ -33,7 +33,6 @@ from awino import (
     recall,
     seeds,
     session_log,
-    session_markers,
     session_state,
     stance,
     stance_verify,
@@ -57,62 +56,6 @@ from awino.enforce import (
     adjudicate,
 )
 from awino.toolchain import Manager, Tool, Toolchain, tool_install_command
-
-
-@app.command("project-scaffold")
-def project_scaffold_command(
-    name: str = typer.Option(None, "--name", help="Project name; defaults to the folder name"),
-    description: str = typer.Option("", "--description", help="One-line project description"),
-    overwrite: bool = typer.Option(
-        False, "--overwrite", help="Replace an existing pyproject.toml/justfile"
-    ),
-    force: bool = typer.Option(
-        False,
-        "--i-know-this-is-the-right-folder",
-        help="Override the multi-project-container refusal",
-    ),
-) -> None:
-    """Write a fresh, generic pyproject.toml and justfile into this project.
-
-    Only for a project with no Python declaration at all - if pyproject.toml,
-    setup.py, requirements.txt, or a lockfile already exists, use 'awino
-    project-bootstrap' instead, which respects what is already there. This
-    command never reads or stores any project's name/description anywhere
-    outside the target project itself; the template is generic and ships
-    with A.W.I.N.O., the instantiated file lives only where you run this.
-
-    Refuses when this folder looks like a container of several independent
-    projects (multiple subdirectories each with their own .git/pyproject.toml/
-    package.json) rather than being a single project itself - live-caught
-    running this against exactly that shape of folder, which wrote a real
-    pyproject.toml at the wrong level before this check existed.
-    """
-    root = _workspace().project.root
-    subprojects = project_template.independent_subprojects(root)
-    if len(subprojects) >= 2 and not force:
-        _echo(
-            f"REFUSED  MULTI_PROJECT_CONTAINER  {root} contains {len(subprojects)} "
-            "independent-looking subdirectories, not itself:"
-        )
-        for item in subprojects[:8]:
-            _echo(f"  - {item.name}")
-        _echo("")
-        _echo(
-            "Run this from inside the specific subproject you mean, or pass "
-            "--i-know-this-is-the-right-folder if this container is genuinely "
-            "the intended scaffolding target."
-        )
-        raise typer.Exit(1)
-    resolved_name = name or root.name
-    results = project_template.scaffold(
-        root, resolved_name, description=description, overwrite=overwrite
-    )
-    for item in results:
-        _echo(f"{item.outcome.upper()}  {item.path.name}  {item.detail}")
-    written = [item for item in results if item.outcome == "written"]
-    if written:
-        _echo("")
-        _echo("Run 'awino project-bootstrap' next to confirm environment/tracker/runner setup.")
 
 
 @app.command("remember")
@@ -228,37 +171,6 @@ def note_command(
     session_id = session.session_id if session else "unknown"
     ask = session_log.append(workspace.state_root, session_id, kind, text, run_id=run_id)
     _echo(f"NOTED  turn={ask.turn}  kind={kind}")
-
-
-@app.command("session-log")
-def session_log_command(
-    session: str | None = typer.Option(None, "--session", help="Session id, defaults to current"),
-) -> None:
-    """Show this session's recorded corrections and unresolved agent questions.
-
-    Read-only inspection of the log 'awino note' and the UserPromptSubmit
-    hook write to. Corrections are the most direct evidence that an earlier
-    instruction was not honored.
-    """
-    workspace = _workspace()
-    if session is None:
-        current = session_state.load(workspace.state_root)
-        session = current.session_id if current else "unknown"
-    corrections = session_log.corrections(workspace.state_root, session)
-    unresolved = session_log.unresolved_questions(workspace.state_root, session)
-    _echo(f"SESSION  {session}")
-    if corrections:
-        _echo(f"CORRECTIONS  {len(corrections)}")
-        for item in corrections:
-            _echo(f"  turn={item.turn}  {item.text}")
-    else:
-        _echo("CORRECTIONS  none recorded")
-    if unresolved:
-        _echo(f"UNRESOLVED_QUESTIONS  {len(unresolved)}")
-        for item in unresolved:
-            _echo(f"  turn={item.turn}  {item.text}")
-    else:
-        _echo("UNRESOLVED_QUESTIONS  none")
 
 
 @app.command("workflow")
@@ -551,6 +463,16 @@ def work_close_command(
     _echo(f"reason  {reason_text}")
 
 
+def _mission(project: Path, state_root: Path, tracker: seeds.Seeds) -> mission.Mission:
+    """What the project is for: the human's own saved answer, else its documents."""
+    found = mission.discover(project, tracker=tracker)
+    answer = heilmeier.load(state_root).answers.get("objective", "").strip()
+    if answer:
+        found.statement, found.confidence = answer, mission.Confidence.STATED
+        found.evidence.insert(0, mission.Evidence("your own answer", answer))
+    return found
+
+
 @app.command("mission")
 def mission_command(
     as_json_output: bool = typer.Option(False, "--json", help="Machine-readable output"),
@@ -612,7 +534,7 @@ def mission_command(
             _echo("COMPLETE  all eight answered; exam commands are gate-ready")
         return
 
-    found = mission.discover(workspace.project.root, tracker=tracker)
+    found = _mission(workspace.project.root, workspace.state_root, tracker)
 
     if as_json_output:
         _echo(
@@ -1221,15 +1143,12 @@ def _run_session_end_order() -> None:
     """Run the session-end order for ``awino best --end``.
 
     Factored out of best_command so tests exercise this exact code path
-    rather than a copy: run the playbook's session-end order, print its
-    lines, then record the session-end marker the buddy report counts.
+    rather than a copy: run the playbook's session-end order and print its
+    lines.
     """
     workspace = _workspace()
     tracker = seeds.Seeds(workspace.project.root)
     open_titles = [i.title for i in tracker.list_open()] if tracker.state()[0].usable else []
-    # "What moved this session" is measured against the previous session-end
-    # marker, so capture it before this run records a new one.
-    since = session_markers.last_session_end_time(workspace.state_root)
     for line in playbook.run_event(
         "session-end",
         workspace.state_root,
@@ -1237,12 +1156,6 @@ def _run_session_end_order() -> None:
         ledger=Ledger(workspace.state_root),
         open_seeds=open_titles,
     ):
-        _echo(line)
-    marker = session_markers.record_session_end(workspace.state_root)
-    _echo(f"SESSION_END_MARKED  {marker}")
-    from awino import working_memory
-
-    for line in working_memory.Checklist(workspace.state_root).moves_summary_lines(since):
         _echo(line)
 
 
@@ -1263,8 +1176,8 @@ def best_command(
 
     `awino best "<words>"` starts a trip and walks the machine as far as it can
     on its own: locate, route, ladder, budget. `awino best` alone runs the whole
-    startup chain in order - start (doctor --fast, orientation), the
-    session-start playbook, then the buddy report - so the human gets the full
+    startup chain in order - start (doctor --fast, orientation), then the
+    session-start playbook - so the human gets the full
     picture without remembering subcommands. It stops only where
     a human is genuinely needed - approve the cost, answer a question, decide at a
     stop, or do the work at EXECUTE - and tells you the one flag to pass back.
@@ -1289,19 +1202,6 @@ def best_command(
             open_seeds=open_titles,
         ):
             _echo(line)
-        _echo("")
-        # The checklist is the now: compact brief (focus + blocked), never a
-        # dump, so the human starts the session knowing what's in flight.
-        from awino import working_memory
-
-        for line in working_memory.Checklist(workspace.state_root).brief_lines():
-            _echo(line)
-        _echo("")
-        # The chain ends with the buddy report (read-only): the human sees
-        # mechanism effectiveness without remembering another subcommand.
-        from awino.cli.buddy import buddy_check as _buddy_check
-
-        _buddy_check(fix=False)
         _echo("")
         from awino import machine as _m
 
@@ -1431,7 +1331,7 @@ def start_command(
 
     try:
         tracker = seeds.Seeds(workspace.project.root)
-        found = mission.discover(workspace.project.root, tracker=tracker)
+        found = _mission(workspace.project.root, workspace.state_root, tracker)
         mission_confidence = str(found.confidence)
     except Exception as exc:
         mission_confidence = f"unknown ({exc})"

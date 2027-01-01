@@ -46,7 +46,7 @@ def broken_tree(staged_tree: Path, tmp_path: Path) -> Path:
 def test_clean_source_verifies() -> None:
     report = R.verify_artifact(ROOT, COMMANDS)
     assert report.ok, report.problems
-    assert report.version == "0.15.0"
+    assert report.version == "0.16.0"
     assert len(report.capabilities) >= 90
 
 
@@ -72,7 +72,7 @@ def test_wheel_only_artifact_verifies(tmp_path: Path) -> None:
     with zipfile.ZipFile(wheels[0]) as archive:
         raw = archive.read("awino/capabilities.json").decode("utf-8")
     packaged = M.CapabilityManifest.from_dict(json.loads(raw))
-    assert packaged.version == "0.15.0"
+    assert packaged.version == "0.16.0"
     assert len(packaged.provides) >= 90
 
     # Inventory alone is not behavioral proof. Execute the console command
@@ -91,7 +91,7 @@ def test_wheel_only_artifact_verifies(tmp_path: Path) -> None:
         timeout=180,
     )
     assert smoke.returncode == 0, smoke.stdout + smoke.stderr
-    assert smoke.stdout.strip() == "awino 0.15.0"
+    assert smoke.stdout.strip() == "awino 0.16.0"
 
 
 def test_verify_wheel_rejects_a_wheel_without_manifest(tmp_path: Path) -> None:
@@ -135,34 +135,6 @@ def test_broken_manifest_claim_rejected_with_specific_reason(
     )
 
 
-def test_release_gate_refuses_publish_without_authorization() -> None:
-    with pytest.raises(R.AuthorizationRequired) as exc_info:
-        R.release_gate(ROOT, action="publish", authorize=False, commands=COMMANDS)
-    assert "authorization" in str(exc_info.value).lower()
-
-
-def test_release_gate_refuses_push_and_tag_without_authorization() -> None:
-    for action in ("push", "tag"):
-        with pytest.raises(R.AuthorizationRequired):
-            R.release_gate(ROOT, action=action, authorize=False, commands=COMMANDS)
-
-
-def test_release_gate_refuses_broken_artifact_with_specific_reason(
-    broken_tree: Path,
-) -> None:
-    with pytest.raises(R.ReleaseRefused) as exc_info:
-        R.release_gate(broken_tree, action="publish", authorize=True, commands=COMMANDS)
-    assert any("memory/lessons.md" in r for r in exc_info.value.reasons), exc_info.value.reasons
-
-
-def test_release_gate_authorized_good_artifact_lists_capabilities() -> None:
-    result = R.release_gate(ROOT, action="publish", authorize=True, commands=COMMANDS)
-    assert result.authorized is True
-    assert result.performed is False  # the gate verifies; it never publishes itself
-    assert len(result.capabilities) >= 90
-    assert "verification" in result.note.lower() or "verified" in result.note.lower()
-
-
 def _cli(*argv: str, root: Path) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     return subprocess.run(
@@ -190,9 +162,3 @@ def test_release_verify_cli_lists_capabilities_on_good_artifact(
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "VERIFIED" in completed.stdout
     assert "cmd:best" in completed.stdout
-
-
-def test_release_publish_cli_refuses_without_authorize_flag() -> None:
-    completed = _cli("release", "publish", root=ROOT)
-    assert completed.returncode == 3, completed.stdout + completed.stderr
-    assert "authorization" in (completed.stdout + completed.stderr).lower()

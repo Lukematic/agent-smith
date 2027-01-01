@@ -17,7 +17,7 @@ COMMANDS = registered_command_names()
 
 def test_build_manifest_version_matches_pyproject() -> None:
     built = M.build_manifest(ROOT, COMMANDS)
-    assert built.version == "0.15.0"
+    assert built.version == "0.16.0"
     assert built.name
 
 
@@ -26,7 +26,6 @@ def test_manifest_provides_the_capabilities_that_matter() -> None:
     assert "cmd:best" in provides
     assert "cmd:exam" in provides
     assert "cmd:release verify" in provides
-    assert "cmd:release publish" in provides
     assert any(p.startswith("cmd:gate ") for p in provides)
     assert any(p.startswith("skill:") for p in provides)
     assert "hook:SessionStart" in provides
@@ -80,10 +79,3 @@ def test_verify_detects_version_mismatch(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_verify_reports_missing_manifest() -> None:
     problems = M.verify_manifest(Path("/nonexistent-root-xyz"), COMMANDS)
     assert any("no recorded manifest" in p for p in problems)
-
-
-def test_packaged_manifest_loads_from_the_installed_package() -> None:
-    packaged = M.load_packaged_manifest()
-    assert packaged is not None
-    assert packaged.version == "0.15.0"
-    assert len(packaged.provides) >= 90

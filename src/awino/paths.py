@@ -200,16 +200,9 @@ class AwinoPaths:
         return self.root.name == "_bundle"
 
     @property
-    def writable_home(self) -> Path:
-        """Where A.W.I.N.O. may write when installed as a wheel.
-
-        A clone writes in place. A bundle cannot, so durable memory is redirected to
-        ``~/.awino`` rather than silently written into site-packages. A pre-rename
-        ``~/.smith`` is migrated on first use (see ``migrate_legacy_dir``).
-        """
-        if not self.is_bundled:
-            return self.root
-        return user_config_dir()
+    def is_home(self) -> bool:
+        """Is ``root`` A.W.I.N.O. itself, rather than a project it works on?"""
+        return self._is_home(self.root)
 
     @staticmethod
     def _is_home(candidate: Path) -> bool:
@@ -400,10 +393,6 @@ class ProjectPaths:
     def memory(self) -> Path:
         """Project-local memory. Conventions here, doctrine in A.W.I.N.O. home."""
         return self.awino_dir / "memory"
-
-    @property
-    def project_lessons(self) -> Path:
-        return self.memory / "lessons.md"
 
     @property
     def thoughts(self) -> Path:

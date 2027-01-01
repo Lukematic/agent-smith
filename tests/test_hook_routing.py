@@ -205,6 +205,7 @@ class TestSessionStartSurvivesCompaction:
     ("prompt", "skill"),
     [
         ("excel or a database? i keep going back and forth", "awino-decide"),
+        ("should we use redis or postgres?", "awino-decide"),
         ("my monthly invoicing takes forever, how do i streamline it", "awino-kaizen"),
         ("keep trying until the tests pass", "awino-ralph"),
         ("keep going", "awino-ralph"),

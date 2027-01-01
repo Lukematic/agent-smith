@@ -20,7 +20,7 @@ which is what makes the Heilmeier document live rather than touched-once.
 
 `mission-brief` revisits the live mission at session start -- objective plus
 success criteria, with whether the mission is measurable -- so the session's
-work stays measured against it from the first minute, not just at loop close.
+work stays measured against it from the first minute, not just at the end.
 """
 
 from __future__ import annotations
@@ -31,7 +31,6 @@ from pathlib import Path
 
 from awino import heilmeier
 from awino.enforce import Ledger
-from awino.paths import project_state_dir
 
 DEFAULT_PLAYBOOK: dict[str, list[str]] = {
     "session-start": ["start", "mission-brief", "mission-gap", "next-seed"],
@@ -288,68 +287,6 @@ def run_event(
     return out
 
 
-def elevator(
-    request: str,
-    state_root: Path,
-    project: Path,
-    *,
-    ledger: Ledger,
-    catalog,
-) -> list[str]:
-    """The operator: take the human's words, name the floor, and guide them there.
-
-    Locate (where are we), route (which skill, deterministically), stance
-    (how the words ask to be answered), recall (what we learned doing this
-    before), preflight (is it safe to go), then the exact next commands - or
-    one question when routing is genuinely ambiguous. Nothing is spawned;
-    this is the operator pointing, not pressing.
-    """
-    from awino import dispatch, recall, stance
-
-    out: list[str] = []
-    inspected = ledger.inspect_current()
-    active = inspected.run_id if inspected.status == "active" else "none"
-    out.append(f"HERE  project={project.name}  active_run={active}")
-
-    current = stance.load_default(project)
-    detected = stance.detect(request)
-    if detected is not None and detected.name != current:
-        out.append(f"STANCE  -> {detected.name} ({detected.trigger_description})")
-
-    decision = dispatch.decide(request, catalog)
-    if decision.confidence != "high" or decision.skill is None:
-        out.append(f"QUESTION  {decision.question or decision.rationale}")
-        return out
-    skill = decision.skill.name
-    out.append(f"FLOOR  {skill}  ({decision.rationale})")
-
-    seen: set[str] = set()
-    from awino.paths import AwinoPaths
-
-    home_lessons = AwinoPaths.discover().root / "memory" / "lessons.md"
-    for lessons in (
-        state_root / "memory" / "lessons.md",
-        project_state_dir(project) / "memory" / "lessons.md",
-        home_lessons,
-    ):
-        for hit in recall.recall_lessons(lessons, request):
-            if hit not in seen:
-                seen.add(hit)
-                out.append(f"RECALL  {hit[:140]}")
-
-    task_class = _CLASS_FOR_SKILL.get(skill, "code-change")
-    if task_class == "question":
-        out.append(f"NEXT  load skill {skill} and answer directly; no run needed for a question")
-        return out
-    next_cmd = f'awino gate open {task_class} "<objective in your words>" --scope <files>'
-    save_intent(state_root, request, skill, next_cmd)
-    out.append(f"NEXT  {next_cmd}")
-    out.append(f'      awino floor open "{request[:80]}" --scope <files>   # routes to {skill}')
-    out.append("      (execute the printed prompt here, then) awino floor close")
-    out.append("      awino gate close   # walks you through it and grills you")
-    return out
-
-
 # ── Intent memory: what the elevator last routed, carried across sittings ──
 #
 # Without this, `awino best "<request>"` names a floor and forgets it the moment
@@ -413,7 +350,7 @@ DEFAULT_PLAYBOOK["task-close"].append("clear-intent")
 # recorded --as fact are promoted to .awino/facts.md (durable, append-only),
 # and this session's corrections run through the user-model learning rules.
 # Promotion is tracked in memory_promoted.json so a repeated session-end
-# (buddy --fix catch-up, then best --end) never double-records.
+# never double-records.
 
 _PROMOTED_FILE = "memory_promoted.json"
 

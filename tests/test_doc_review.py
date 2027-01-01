@@ -8,8 +8,6 @@ the rubric-heuristics unit tests.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from awino import doc_review
@@ -17,12 +15,10 @@ from awino.doc_review import (
     DocReviewResult,
     Issue,
     RubricKind,
-    build_reviewer_assignment,
     run_review_loop,
     score_document,
 )
 from awino.enforce import ReviewVerdict
-from awino.spawn import Role
 
 # ── rubric application against inline fixtures ───────────────────────────────
 
@@ -166,42 +162,3 @@ class TestSameDisagreementCap:
 
 
 # ── the reviewer Assignment builder ──────────────────────────────────────────
-
-
-class TestReviewerAssignment:
-    def test_assignment_is_read_only_reviewer_scoped_to_the_document(self, tmp_path: Path) -> None:
-        doc_path = tmp_path / "spec.md"
-        doc_path.write_text("# Spec\n\nsome content\n", encoding="utf-8")
-        assignment = build_reviewer_assignment(
-            "reviewer-1", doc_path, doc_path.read_text(encoding="utf-8"), RubricKind.SPEC
-        )
-        assert assignment.role is Role.REVIEWER
-        assert assignment.role.read_only
-        assert assignment.file_scope == []
-        assert str(doc_path) in assignment.context_paths
-        assert "Completeness" in assignment.objective
-        assert "YAGNI" in assignment.objective
-        # Spec rubric only: plan-only rows must not appear.
-        assert "Chunk Size" not in assignment.objective
-
-    def test_plan_assignment_includes_plan_only_rubric_rows(self, tmp_path: Path) -> None:
-        doc_path = tmp_path / "plan.md"
-        doc_path.write_text("# Plan\n\nsome content\n", encoding="utf-8")
-        assignment = build_reviewer_assignment(
-            "reviewer-1", doc_path, doc_path.read_text(encoding="utf-8"), RubricKind.PLAN
-        )
-        assert "Spec Alignment" in assignment.objective
-        assert "Chunk Size" in assignment.objective
-
-    def test_a_read_only_assignment_declaring_no_scope_has_no_problems(
-        self, tmp_path: Path
-    ) -> None:
-        doc_path = tmp_path / "spec.md"
-        doc_path.write_text("content", encoding="utf-8")
-        assignment = build_reviewer_assignment("reviewer-1", doc_path, "content", RubricKind.SPEC)
-        # verification is intentionally empty for a reviewer: there is no
-        # command to run, only a judgement to report. That is a known,
-        # accepted gap here (the CLI does not spawn this Assignment), not
-        # an oversight in the builder.
-        problems = assignment.problems()
-        assert problems == ["no verification command, so the result cannot be checked"]

@@ -41,7 +41,6 @@ import copy
 import hashlib
 import json
 import re
-from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -711,25 +710,6 @@ def invalidate_contract_approval(
     )
 
 
-def supersede_contract(controller: Any, contract: TaskContract, *, by: str) -> dict[str, Any]:
-    """Retire a contract without deleting it: the file and its revision
-    history stay on disk, the state becomes terminal."""
-    _transition(contract, SUPERSEDED)
-    contract.updated_at = _now()
-    outcome = controller.submit_event(
-        event_id=_contract_event_id(contract, "superseded"),
-        kind="contract_superseded",
-        payload={
-            "contract_id": contract.contract_id,
-            "plan_id": contract.plan_id,
-            "contract_revision": contract.contract_revision,
-            "by": by,
-        },
-    )
-    _write_contract_files(controller.state_root, contract)
-    return outcome
-
-
 # ── persistence: one contract, full revision history ────────────────────
 
 _CONTRACTS_DIRNAME = "contracts"
@@ -785,24 +765,6 @@ def load_contract(state_root: Path, plan_id: str, contract_id: str) -> TaskContr
     except (OSError, json.JSONDecodeError) as exc:
         raise ContractNotFound(f"contract {contract_id!r} is unreadable: {exc}") from exc
     return _contract_from_dict(data)
-
-
-def contract_history(state_root: Path, plan_id: str, contract_id: str) -> list[int]:
-    """Which revisions are preserved on disk (snapshots plus current)."""
-    directory = contract_dir(state_root, plan_id, contract_id)
-    revs: set[int] = set()
-    for snap in directory.glob("rev-*.json"):
-        try:
-            revs.add(int(snap.stem.split("-", 1)[1]))
-        except (ValueError, IndexError):
-            continue
-    current = directory / "current.json"
-    if current.is_file():
-        with suppress(OSError, ValueError, AttributeError):
-            revs.add(
-                int(json.loads(current.read_text(encoding="utf-8")).get("contract_revision", 0))
-            )
-    return sorted(revs)
 
 
 # ── the one planning brief type ─────────────────────────────────────────

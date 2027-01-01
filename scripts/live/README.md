@@ -7,6 +7,7 @@ plugin, and grades them with checks the agent never sees.
 ## Contents
 
 - `bench.py` - the scenarios, their hidden checks and the runner.
+- `features.py` - runs every command for real, in about 25 seconds, without an AI or your usage.
 - `pileup.py` - five requests in a row on one file, old version against new. Run it before
   changing the coding rules in `agents/awino.md` or `src/awino/coding.py`, and
   drop the change if the code stops working or ends longer.
@@ -16,6 +17,7 @@ plugin, and grades them with checks the agent never sees.
 
 ```bash
 uv sync --frozen --no-dev
+uv run python scripts/live/features.py
 python3 scripts/live/bench.py /tmp/bench --arms plain,awino=$PWD --reps 2 --model haiku
 python3 scripts/live/bench.py /tmp/bench --arms plain,awino=$PWD --only tiny,whatnext
 ```

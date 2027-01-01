@@ -305,7 +305,6 @@ def test_sessions_get_unique_folders(home: Path, state_root: Path) -> None:
     b = brain.start(state_root, "Same title")
     assert a.id != b.id
     assert [s.id for s in brain.sessions(state_root)] == sorted([a.id, b.id])
-    assert brain.use(state_root, a.id).id == a.id
 
 
 # ── the checks catch what matters ────────────────────────────────────────────

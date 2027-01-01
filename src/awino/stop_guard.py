@@ -136,12 +136,6 @@ def canonical_skill_loaded(blocks: list[dict]) -> bool:
     return False
 
 
-def skill_loaded_this_turn(transcript: Path, skills: list[str]) -> bool:
-    """Whether a Skill call (or skill receipt) for any of ``skills`` follows the
-    last human turn."""
-    return skill_loaded(turn_blocks(transcript), skills)
-
-
 def question_asked(blocks: list[dict]) -> str | None:
     """The question the reply put to the human this turn, or None.
 

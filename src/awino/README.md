@@ -34,13 +34,12 @@ belong in a prompt, so it lives here instead.
 | `guard.py` | Pre-push canonical-root and remote identity check (`awino push`). |
 | `drift.py` | Symbol drift: identifiers removed from code but surviving in prose. |
 | `exam.py` | Live FIRES/SILENT probes of every claimed capability. |
-| `auto.py` | Bounded Seed driver over floors. |
 | `spawn.py` | Assignments, roles, fresh-subprocess runners, independent `verify`. |
-| `graph.py`, `loop.py` | Legacy executors superseded by floors; deletion tracked in Seed e860. |
+| `loop.py` | Legacy executor superseded by floors; deletion tracked in Seed e860. |
 | `skill_catalog.py` | Skill discovery and lexical routing scores. |
 | `session_log.py`, `session_state.py` | Per-project session events (redacted, locked) and session binding. |
-| `onboarding.py`, `project_guard.py`, `project_template.py` | Mission handshake, pre-tool guard, project scaffold. |
-| `capability.py`, `completion_review.py`, `config_review.py`, `debugging.py`, `doc_review.py`, `healing.py`, `ownership.py`, `updater.py`, `watch.py` | Probes, independent review provenance, config audit, debug ledger, doc rubric, self-healing, install ownership, self-update, upstream watch. |
+| `onboarding.py`, `project_guard.py`, `project_template.py` | Mission handshake, pre-tool guard, subproject detection. |
+| `capability.py`, `completion_review.py`, `config_review.py`, `debugging.py`, `doc_review.py`, `healing.py`, `ownership.py`, `updater.py` | Probes, independent review provenance, config audit, debug ledger, doc rubric, self-healing, install ownership, self-update. |
 ## Usage
 
 Installed as the `awino` console script by `pyproject.toml`.

@@ -55,8 +55,7 @@ honestly rather than assumed:**
   and tasks, tells the model to read the situation before acting, and offers at
   most a quiet keyword hint. The model picks the skill from its description. It
   is advisory: it never spawns - budget confirmation is mandatory and a hook has
-  nobody to confirm it - so handing off a task still requires `awino dispatch`
-  or `awino floor open`.
+  nobody to confirm it - so handing off a task still requires `awino floor open`.
 - **Kilo and Roo do not load that hook at all.** Dispatch there depends on the
   persona calling `awino best` explicitly - one compliance point instead of
   the twenty-row routing table it replaces, but still a point that can be
@@ -257,11 +256,7 @@ Open a run before non-trivial mutation:
 awino gate open <task-class> "<objective>" --scope <path>
 ```
 
-The task class chooses required gates. Inspect contracts rather than inventing them:
-
-```bash
-awino gate contracts
-```
+The task class chooses required gates.
 
 Prefer executed evidence:
 

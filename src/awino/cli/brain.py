@@ -1,4 +1,4 @@
-"""owns: brain start, brain stage, brain record, brain confirm, brain me, brain list, brain use, brain export
+"""owns: brain start, brain stage, brain record, brain confirm, brain me, brain list, brain export
 
 Brain mode: turn a messy problem into a plan you can explain and a proposal a
 decision maker can say yes to. ``awino brain`` shows where the active session
@@ -211,17 +211,6 @@ def brain_list() -> None:
         where = nxt.name if nxt else "complete"
         flag = "*" if current and current.id == s.id else " "
         _echo(f"{flag} {s.id:<50} next: {where}")
-
-
-@brain_app.command("use")
-def brain_use(session_id: str = typer.Argument(..., help="Session id from `awino brain list`.")):
-    """Switch the active session."""
-    try:
-        session = brain.use(_state_root(), session_id)
-    except brain.BrainError as exc:
-        _echo(f"REFUSED  {exc}")
-        raise typer.Exit(2) from None
-    _status(session)
 
 
 @brain_app.command("export")

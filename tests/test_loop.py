@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from awino.enforce import Gate, Ledger, LedgerError, TaskClass
-from awino.loop import LoopOutcome, run_loop, run_with_verification
+from awino.loop import LoopOutcome, run_loop
 
 
 @pytest.fixture
@@ -91,63 +91,3 @@ class TestRunLoop:
         result = run_loop(ledger, run.run_id, Gate.TESTED, lambda _n: command, max_iterations=1)
         assert result.outcome is LoopOutcome.BLOCKED
         assert "THREE_STRIKES" in result.reason
-
-
-class TestRunWithVerification:
-    """The 'Open Loop' anti-pattern fix: SHIPPED requires a genuinely
-    distinct verifier's agreement, not just the loop's own last passing
-    command."""
-
-    def test_shipped_only_when_the_independent_verifier_agrees(
-        self, ledger: Ledger, tmp_path: Path
-    ) -> None:
-        run = ledger.open(TaskClass.BUGFIX, "fix it")
-        counter = tmp_path / "counter.txt"
-        command = _flaky_command(counter, succeed_on_attempt=1)
-
-        result = run_with_verification(
-            ledger,
-            run.run_id,
-            Gate.TESTED,
-            lambda _n: command,
-            verify_fn=lambda _r: True,
-            max_iterations=3,
-        )
-        assert result.outcome is LoopOutcome.SHIPPED
-
-    def test_a_rejecting_verifier_downgrades_a_passing_loop_to_blocked(
-        self, ledger: Ledger, tmp_path: Path
-    ) -> None:
-        # This is the exact self-grading gap the container-detection
-        # incident exposed: the underlying command genuinely passed, but an
-        # independent check disagrees, and that disagreement must win.
-        run = ledger.open(TaskClass.BUGFIX, "fix it")
-        counter = tmp_path / "counter.txt"
-        command = _flaky_command(counter, succeed_on_attempt=1)
-
-        result = run_with_verification(
-            ledger,
-            run.run_id,
-            Gate.TESTED,
-            lambda _n: command,
-            verify_fn=lambda _r: False,
-            max_iterations=3,
-        )
-        assert result.outcome is LoopOutcome.BLOCKED
-        assert "OPEN_LOOP" in result.reason
-
-    def test_verifier_is_never_consulted_when_the_loop_never_ships(self, ledger: Ledger) -> None:
-        run = ledger.open(TaskClass.BUGFIX, "fix it")
-        command = f'"{sys.executable}" -c "raise SystemExit(1)"'
-        calls: list[bool] = []
-
-        result = run_with_verification(
-            ledger,
-            run.run_id,
-            Gate.TESTED,
-            lambda _n: command,
-            verify_fn=lambda r: calls.append(True) or True,
-            max_iterations=2,
-        )
-        assert result.outcome is LoopOutcome.MAX_ITERATIONS
-        assert calls == []

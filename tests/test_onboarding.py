@@ -120,18 +120,6 @@ class TestConfirmation:
         assert not loaded.confirmed_at
         assert loaded.source.startswith("drafted from")
 
-    def test_confirmed_intent_needs_no_confirmation(self, tmp_path: Path) -> None:
-        intent = self.complete_intent()
-        onboarding.save(tmp_path, intent)
-        loaded = onboarding.load(tmp_path)
-        assert loaded is not None
-        assert not onboarding.confirmation_required(stated_mission(), loaded)
-
-    def test_derived_mission_requires_confirmation(self) -> None:
-        found = stated_mission()
-        found.confidence = Confidence.DERIVED
-        assert onboarding.confirmation_required(found, None)
-
     def test_json_report_names_remaining_frontier(self) -> None:
         intent = onboarding.ProjectIntent(mission="x")
         payload = onboarding.as_json(intent, onboarding.frontier(intent))

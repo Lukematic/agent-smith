@@ -20,7 +20,7 @@ Named per the book's own "Open Loop" anti-pattern: a self-directing loop
 with no verifier strong enough to gate its output is the failure mode
 this exists to prevent. A LoopRunner never returns SHIPPED on the
 strength of its own last passing command alone if a distinct verify_fn
-is supplied - see run_with_verification().
+is supplied.
 """
 
 from __future__ import annotations
@@ -101,39 +101,3 @@ def run_loop(
         iterations,
         f"{gate} did not pass within {max_iterations} iteration(s)",
     )
-
-
-def run_with_verification(
-    ledger: Ledger,
-    run_id: str,
-    gate: Gate,
-    command_fn: Callable[[int], str | None],
-    verify_fn: Callable[[LoopResult], bool],
-    *,
-    max_iterations: int = 3,
-    cwd: Path | None = None,
-) -> LoopResult:
-    """``run_loop`` plus the "Open Loop" fix: SHIPPED is only reported if a
-    genuinely distinct ``verify_fn`` also confirms it, not on the strength
-    of the loop's own last passing command alone.
-
-    ``verify_fn`` must be backed by something with a real, checkable
-    difference from ``command_fn`` - a fresh subprocess, a separate
-    reviewer identity via record_provenance's verified_by check, or a
-    distinct verification command entirely. Passing a verify_fn that is
-    just "check the same command's own exit code again" does not close
-    the self-grading gap this exists to close; it is the caller's
-    responsibility to supply real independence, the same way gate review
-    refuses when verified_by matches opened_by rather than trusting the
-    caller to have been honest about who is checking.
-    """
-    result = run_loop(ledger, run_id, gate, command_fn, max_iterations=max_iterations, cwd=cwd)
-    if result.outcome is not LoopOutcome.SHIPPED:
-        return result
-    if not verify_fn(result):
-        return LoopResult(
-            LoopOutcome.BLOCKED,
-            result.iterations,
-            f"{gate} passed but independent verification rejected it - OPEN_LOOP guard fired",
-        )
-    return result

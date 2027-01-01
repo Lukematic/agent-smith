@@ -104,7 +104,7 @@ A repository may add a short pointer to `AGENTS.md`, `CLAUDE.md`, `.goosehints`,
 or the harness-specific equivalent:
 
 ```bash
-awino pointer
+awino install --pointer
 ```
 
 The pointer says where A.W.I.N.O. is installed and that agentic-engineering tasks should

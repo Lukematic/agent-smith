@@ -1,4 +1,4 @@
-"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, watch, watch-add, watch-remove, watch-list, config-review, review-doc, delegate, registry-json, status, pit, reflect
+"""owns: doctor, update, update-preflight, rollback, knowledge-update, tidy, clean, fix, validate, hook, heal, config-review, review-doc, delegate, status, pit, reflect
 
 Keeping A.W.I.N.O.'s own installation healthy, current, and tidy, plus the
 hook adapter and the judgement-free repair paths.
@@ -27,7 +27,6 @@ from awino import (
     seeds,
     spawn,
     updater,
-    watch,
 )
 from awino.cli import (
     _detect_claude_plugin,
@@ -43,6 +42,7 @@ from awino.enforce import (
     Gate,
     LedgerError,
 )
+from awino.knowledge import FetchError
 from awino.tidy import Finding, Tidier
 from awino.validate import BROKEN_SELFTEST, Status, discover, validate_file, validate_text
 
@@ -57,11 +57,15 @@ def knowledge_update() -> None:
     paths = _paths()
     store = cli.KnowledgeStore(paths, budget=10_000)
     refreshed = 0
-    for entry in store.manifest.entries:
-        if entry.is_stale(store.stale_days):
-            store.fetch(entry.path, entry.source_id, force=True, charge=False)
-            refreshed += 1
-    result = store.drift()
+    try:
+        for entry in store.manifest.entries:
+            if entry.is_stale(store.stale_days):
+                store.fetch(entry.path, entry.source_id, force=True, charge=False)
+                refreshed += 1
+        result = store.drift()
+    except FetchError as exc:
+        _echo(f"FETCH_FAILED  {exc}")
+        raise typer.Exit(1) from exc
     store.write_drift_report(result)
     orphans = store.orphaned_cache()
     _echo(f"refreshed={refreshed}  orphaned_cache={len(orphans)}")
@@ -359,104 +363,6 @@ def rollback_command(
     for path in restored:
         _echo(f"RESTORED  {path}")
     _echo(f"ROLLBACK_COMPLETE  restored={len(restored)}")
-
-
-@app.command("watch")
-def watch_command(
-    seed: bool = typer.Option(
-        False, "--seed", help="Also create a review seed for each changed source (requires sd)"
-    ),
-    as_json_output: bool = typer.Option(False, "--json", help="Machine-readable output"),
-) -> None:
-    """Poll every configured and watchlisted source for upstream changes.
-
-    This is change *detection*, not autonomous learning. It answers "did the
-    tree sha change since last check" for the book, overstory, warren, seeds
-    repos, and anything added via `awino watch add`. Nothing is fetched into the
-    registry and no knowledge is integrated automatically — see docs
-    for why that boundary is deliberate.
-    """
-    paths = _paths()
-    findings = watch.scan_all(paths)
-
-    if as_json_output:
-        _echo(watch.as_json(findings))
-    else:
-        _echo(watch.as_report(findings))
-
-    if seed:
-        tracker = seeds.Seeds(_workspace().project.root)
-        state, reason = tracker.state()
-        if not state.usable:
-            _echo(f"\nSKIP seed creation: {reason}")
-        else:
-            for payload in watch.seed_titles_for_changes(findings):
-                result = tracker.create(
-                    payload["title"],
-                    issue_type="task",
-                    priority=3,
-                    description=payload["description"],
-                    labels=payload["labels"],
-                )
-                _echo(f"  seed: {'OK' if result.ok else 'FAILED'} {result.detail}")
-
-
-@app.command("watch-add")
-def watch_add_command(
-    repo: str = typer.Argument(..., help="owner/repo, e.g. someuser/some-agent-skills"),
-    ref: str = typer.Option("main", "--ref", help="Branch or tag to watch"),
-    note: str = typer.Option("", "--note", help="Why this repo is worth watching"),
-) -> None:
-    """Add a repo to the watchlist. This is the 'check out this repo' command.
-
-    Adding a repo here does not fetch or integrate anything. It only means the
-    repo's tree sha is checked on the next `awino watch`.
-    """
-    if "/" not in repo:
-        _echo("REFUSED: expected owner/repo")
-        raise typer.Exit(2)
-    owner, _, name = repo.partition("/")
-    paths = _paths()
-    try:
-        entry = watch.add_watched_repo(paths, owner, name, ref=ref, note=note)
-    except ValueError as exc:
-        _echo(f"REFUSED: {exc}")
-        raise typer.Exit(1) from exc
-    _echo(f"WATCHING  {entry.id}  ({entry.html_url})")
-
-
-@app.command("watch-remove")
-def watch_remove_command(
-    repo: str = typer.Argument(..., help="owner/repo to stop watching"),
-) -> None:
-    """Remove a repo from the watchlist."""
-    removed = watch.remove_watched_repo(_paths(), repo)
-    _echo("REMOVED" if removed else "NOT FOUND, nothing removed")
-
-
-@app.command("watch-list")
-def watch_list_command() -> None:
-    """Show every source and watchlisted repo A.W.I.N.O. checks for changes."""
-    paths = _paths()
-    watched = watch.load_watchlist(paths)
-    _echo("CONFIGURED SOURCES (knowledge/SOURCES.yaml, checked by 'awino watch')")
-    import yaml as _yaml
-
-    if paths.sources.is_file():
-        data = _yaml.safe_load(paths.sources.read_text(encoding="utf-8")) or {}
-        for source in data.get("sources", []):
-            has_tree = "tree_api" in source
-            _echo(
-                f"  {source.get('id'):<12} {'watched' if has_tree else 'no tree to diff':<16} {source.get('name', '')}"
-            )
-    if watched:
-        _echo("")
-        _echo("USER-ADDED WATCHLIST (knowledge/watchlist.yaml)")
-        for entry in watched:
-            _echo(f"  {entry.id:<30} {entry.note or '(no note)'}")
-    else:
-        _echo("")
-        _echo("No user-added repos yet. Add one with: awino watch-add owner/repo")
 
 
 @app.command()
@@ -1128,12 +1034,6 @@ def review_doc_command(
         _echo("REFUSED  Issues Found; re-run after fixing, or pass --run-loop.")
         raise typer.Exit(1)
     _echo("APPROVED")
-
-
-@app.command()
-def registry_json() -> None:
-    """Dump the registry index as JSON for programmatic routing."""
-    _echo(json.dumps(cli.KnowledgeStore(_paths()).registry(), indent=2))
 
 
 @app.command("push")

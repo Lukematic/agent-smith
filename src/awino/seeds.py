@@ -299,18 +299,6 @@ class Seeds:
         result = self._json(["blocked"])
         return self._issues_from(result.payload) if result.ok else []
 
-    def doctor(self) -> SeedsResult:
-        """Seeds' own integrity check. Its failures are data problems, not ours."""
-        return self._raw(["doctor"])
-
-    def prime(self, compact: bool = True) -> str:
-        """Tracker context for an agent, produced by seeds rather than guessed."""
-        args = ["prime"]
-        if compact:
-            args.append("--compact")
-        result = self._raw(args)
-        return result.detail if result.ok else ""
-
     # ── writes ───────────────────────────────────────────────────────────────
     def create(
         self,
@@ -362,13 +350,6 @@ class Seeds:
         proves nothing; "pytest exit 0, 132 passed" is a claim someone can audit.
         """
         return self._json(["close", issue_id, "--reason", reason])
-
-    def sync(self, dry_run: bool = False) -> SeedsResult:
-        """Commit tracker changes. Only on explicit request, never implicitly."""
-        args = ["sync"]
-        if dry_run:
-            args.append("--dry-run")
-        return self._raw(args)
 
 
 # ── the bridge between seeds and the gate ledger ─────────────────────────────

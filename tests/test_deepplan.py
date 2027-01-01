@@ -19,10 +19,19 @@ from typer.testing import CliRunner
 from awino import cli, deepplan, ladder
 from awino.dispatch import decide
 from awino.enforce import Gate, Ledger, LedgerError
-from awino.loops import PLAN_SECTIONS
 from awino.skill_catalog import SkillCatalog
 
 ROOT = Path(__file__).parents[1]
+
+# The sections a compiled plan must carry, each with its accepted headings.
+PLAN_SECTIONS = {
+    "phases": ("phase", "phases"),
+    "scope": ("scope",),
+    "tests": ("test", "tests", "testing"),
+    "rollback": ("rollback", "roll back"),
+    "acceptance criteria": ("acceptance", "acceptance criteria", "success criteria"),
+    "decisions": ("decision", "decisions"),
+}
 
 APP = '''"""A tiny notes service."""
 
@@ -269,7 +278,6 @@ def test_sessions_live_in_thoughts_plans_with_an_active_pointer(project: Path) -
     assert deepplan.active(project / ".awino", project).id == session.id
     second = deepplan.start(project / ".awino", project, "Per-user notes")
     assert second.id == f"{session.id}-2"
-    assert deepplan.use(project / ".awino", project, session.id).id == session.id
     assert [s.id for s in deepplan.sessions(project)] == [session.id, second.id]
 
 

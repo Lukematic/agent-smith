@@ -111,7 +111,7 @@ awino best "<the user's task request in their own words>"
 
 ## Start here
 
-- **One thing to remember (`awino best`):** [Quickstart](docs/quickstart.md)
+- **How to use it, with a picture of every feature:** [the guide](docs/quickstart.md)
 - **Using A.W.I.N.O.:** [User guide](docs/user-guide.md)
 - **Understanding the operating model:** [Operating guide](docs/operating-guide.md)
 - **Integrating or operating A.W.I.N.O.:** [Agent and harness guide](docs/agent-guide.md)
@@ -247,7 +247,7 @@ profile (`~/.awino/brain/me.md`) never leaves your machine.
 | [Enforcement](docs/enforcement.md) | Gate-ledger mechanics |
 | [Harness](docs/harness.md) | Mental models, guides, and sensors |
 | [Skills](docs/skills.md) | Generated canonical skill catalog |
-| [Commands](docs/commands.md) | Generated command reference (live `--help`) |
+| [Commands](docs/commands.md) | Every command, grouped |
 | [API keys](docs/api-keys.md) | Provider credentials and custom gateways |
 | [Nuclear engineer walkthrough](docs/walkthrough-nuclear-engineer.md) | Domain-support example |
 | [Presentations](docs/presentations/README.md) | Presentation outlines and slide decks |

@@ -21,27 +21,19 @@ SRC = Path(__file__).parents[1] / "src" / "awino"
 CLI_PACKAGE = SRC / "cli"
 
 # Every registered command, with sub-app prefixes. Seeded from the 4141-line
-# cli.py before the package split (89 names), extended as commands were added
-# afterwards: buddy (Phase 1), loop run ralph / loop run delegate / loop
-# answer / loop default (Phase 2), loop close (outcome verdict), brief
-# (stakeholder brief, Phase 2), proof export / proof verify (FAIR proof
-# packs, Phase 2), buddy health (repo hygiene, Phase 2), think + loop think /
-# loop explain / loop probe-answer / loop suggest / loop suggest-answer
-# (critical thinking modes, Phase 2), loop confirm-problem (the lawyer move:
-# applicability check, Phase 2), release verify / publish / push / tag
+# cli.py before the package split, extended as commands were added
+# afterwards: think (critical thinking modes, Phase 2), release verify / publish / push / tag
 # (release gate, Phase 5), brain start / stage / record / confirm / me /
 # list / use / export (Brain mode), deepplan start / stage / record / ask /
 # answer / defer / learn / grill-done / confirm / compile / go / done / seeds / list / use
 # (Deep Plan), reflect (routing reflection, 0.9.7), understand confirm /
 # understand waive / explain record (mission first, 0.9.11), critique
 # (writing critique, 0.9.12), nudge and checkback (taking the lead, 0.11.0), rules and forget
-# (say a rule once, 0.14.0). 150 names.
+# (say a rule once, 0.14.0).
 PRE_SPLIT_COMMANDS = frozenset(
     {
         "ask",
-        "auto",
         "best",
-        "brief",
         "clean",
         "config-review",
         "context",
@@ -52,7 +44,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "debug hypothesize",
         "debug verify",
         "delegate",
-        "dispatch",
         "doctor",
         "drift",
         "exam",
@@ -65,9 +56,7 @@ PRE_SPLIT_COMMANDS = frozenset(
         "gate check",
         "gate checkpoint",
         "gate close",
-        "gate contracts",
         "gate decide",
-        "gate graph",
         "gate loop",
         "gate open",
         "gate pause",
@@ -99,7 +88,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "brain record",
         "brain stage",
         "brain start",
-        "brain use",
         "deepplan answer",
         "deepplan ask",
         "deepplan compile",
@@ -114,36 +102,13 @@ PRE_SPLIT_COMMANDS = frozenset(
         "deepplan record",
         "deepplan stage",
         "deepplan start",
-        "deepplan use",
-        "buddy check",
-        "buddy health",
-        "loop approve",
-        "loop back",
-        "loop close",
-        "loop confirm-problem",
-        "loop answer",
-        "loop default",
-        "loop explain",
-        "loop next",
-        "loop probe-answer",
-        "loop run delegate",
-        "loop run ralph",
-        "loop run rpi",
-        "loop status",
-        "loop suggest",
-        "loop suggest-answer",
-        "loop think",
         "mission",
         "mode-status",
         "note",
         "onboard",
         "pit",
         "plan",
-        "pointer",
         "project-bootstrap",
-        "project-scaffold",
-        "proof export",
-        "proof verify",
         "push",
         "reflect",
         "checkback add",
@@ -154,10 +119,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "explain record",
         "understand confirm",
         "understand waive",
-        "registry-json",
-        "release publish",
-        "release push",
-        "release tag",
         "release verify",
         "remember",
         "rules",
@@ -167,10 +128,8 @@ PRE_SPLIT_COMMANDS = frozenset(
         "rollback",
         "route",
         "scaffold",
-        "session-log",
         "setup",
         "skills",
-        "skills-status",
         "stance",
         "step",
         "start",
@@ -180,10 +139,6 @@ PRE_SPLIT_COMMANDS = frozenset(
         "update",
         "update-preflight",
         "validate",
-        "watch",
-        "watch-add",
-        "watch-list",
-        "watch-remove",
         "work",
         "work-close",
         "work-init",
@@ -277,8 +232,8 @@ class TestCommandSurfaceIsUnchanged:
         )
 
     def test_command_count_is_exactly_the_registered_set(self) -> None:
-        assert len(PRE_SPLIT_COMMANDS) == 150
-        assert len(_registered(cli.app)) == 150
+        assert len(PRE_SPLIT_COMMANDS) == 111
+        assert len(_registered(cli.app)) == 111
 
     def test_public_entry_points_survive(self) -> None:
         assert isinstance(cli.app, typer.Typer)

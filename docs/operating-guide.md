@@ -272,7 +272,7 @@ universal correctness oracle.
 
 **Planned, not current:** running `rpi` and `delegate` node-by-node inside `awino
 best` (today they are declared loops the machine stops at OPEN for), and deleting the
-legacy executors `gate graph` / `gate loop` / `dispatch` (Seed e860). Do not read a
+legacy executor `gate loop` (Seed e860). Do not read a
 loop name in the header as proof the machine walked it.
 
 ### 6. Work in explicit phases and checkpoint

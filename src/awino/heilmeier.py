@@ -21,7 +21,6 @@ research questions those gaps suggest. Derived, labeled, never asserted as fact.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -30,6 +29,8 @@ import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import yaml
 
 
 @dataclass(frozen=True)
@@ -139,8 +140,11 @@ def _mission_from_yaml(state_root: Path) -> str | None:
     cfg = state_root / "project.yaml"
     if not cfg.is_file():
         return None
-    m = re.search(r"^mission:\s*(.+)$", cfg.read_text(encoding="utf-8"), re.M)
-    return m.group(1).strip() if m else None
+    try:
+        data = yaml.safe_load(cfg.read_text(encoding="utf-8"))
+    except yaml.YAMLError:
+        return None
+    return str((data or {}).get("mission") or "").strip() or None
 
 
 def load(state_root: Path) -> Catechism:
@@ -240,8 +244,6 @@ def render(state_root: Path, cat: Catechism, *, open_seeds: list[str]) -> Path:
 # a verification command ('claim -> command'), because a mission's final exam
 # is a command the ledger can run, not a sentence.
 
-REQUIRED_MISSION_FIELDS: tuple[str, str] = ("objective", "success_criteria")
-
 
 def success_criteria(cat: Catechism) -> list[str]:
     """The mission's success criteria: one statement per exam line.
@@ -306,15 +308,3 @@ def validate_mission(cat: Catechism) -> list[str]:
                 "machine can run, or the gate cannot verify it."
             )
     return out
-
-
-def criteria_hash(cat: Catechism) -> str:
-    """Hash of the mission's objective + success criteria.
-
-    The loop driver records this at loop start and compares it at close: if
-    the criteria changed mid-work, the verdict must prompt the human to
-    update the mission first rather than judging against stale criteria --
-    missions are living.
-    """
-    payload = cat.answers.get("objective", "").strip() + "\n" + "\n".join(success_criteria(cat))
-    return hashlib.sha256(payload.strip().encode("utf-8")).hexdigest()

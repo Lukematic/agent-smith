@@ -44,7 +44,7 @@ def think_command(
     ``awino stance --verify <mode> --response <file>``.
     """
     if mode is None:
-        _echo("THINK_MODES  twelve ways to think (five challenge modes gate loop starts)")
+        _echo("THINK_MODES  twelve ways to think")
         for item in think.MODES:
             stance_note = (
                 f" [maps onto the {item.stance} stance]"
