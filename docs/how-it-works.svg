@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 1232" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<title id="t">How A.W.I.N.O. works</title>
+<desc id="d">You type a message. 1: before the AI answers it is shown your mission, open job, rules, the skill that fits and the files to read. 2: while it works, edits to files you banned are refused. 3: before you get the reply it is sent back once if tests were not run, messy code was left, or a tracked job is not really done.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1c2530"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a33"/></marker></defs>
+<rect width="740" height="1232" fill="#fff"/>
+<rect x="210" y="24" width="260" height="46" rx="23" fill="#1c2530" stroke="#1c2530"/>
+<text x="340" y="53" font-size="18" font-weight="600" fill="#fff" text-anchor="middle">You type a message</text>
+<path d="M340 70V102" stroke="#1c2530" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="30" y="104" width="620" height="172" rx="14" fill="#eef4fb" stroke="#2f6db5"/>
+<circle cx="62" cy="138" r="17" fill="#2f6db5"/>
+<text x="62" y="144" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="92" y="136" font-size="20" font-weight="700" fill="#1c2530" text-anchor="start">Before the AI answers</text>
+<text x="92" y="156" font-size="14" font-weight="400" fill="#56616f" text-anchor="start">It is shown, on every message:</text>
+<circle cx="98" cy="181" r="3.5" fill="#2f6db5"/>
+<text x="112" y="187" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">your mission, your open job and your saved rules</text>
+<circle cx="98" cy="215" r="3.5" fill="#2f6db5"/>
+<text x="112" y="221" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">the one skill that fits: debug, plan, decide, brain …</text>
+<circle cx="98" cy="249" r="3.5" fill="#2f6db5"/>
+<text x="112" y="255" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">for “how should we …”: the project files to read first</text>
+<path d="M340 276V308" stroke="#1c2530" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="30" y="310" width="620" height="104" rx="14" fill="#fdf4e7" stroke="#b56a12"/>
+<circle cx="62" cy="344" r="17" fill="#b56a12"/>
+<text x="62" y="350" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="342" font-size="20" font-weight="700" fill="#1c2530" text-anchor="start">While it works</text>
+<text x="92" y="362" font-size="14" font-weight="400" fill="#56616f" text-anchor="start">It is stopped if it tries to:</text>
+<circle cx="98" cy="387" r="3.5" fill="#b56a12"/>
+<text x="112" y="393" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">edit a file you said never to touch</text>
+<path d="M340 414V446" stroke="#1c2530" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="30" y="448" width="620" height="172" rx="14" fill="#edf7f0" stroke="#2c7a4b"/>
+<circle cx="62" cy="482" r="17" fill="#2c7a4b"/>
+<text x="62" y="488" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="92" y="480" font-size="20" font-weight="700" fill="#1c2530" text-anchor="start">Before you get the reply</text>
+<text x="92" y="500" font-size="14" font-weight="400" fill="#56616f" text-anchor="start">It is sent back, once, if:</text>
+<circle cx="98" cy="525" r="3.5" fill="#2c7a4b"/>
+<text x="112" y="531" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">code changed and its tests were not run</text>
+<circle cx="98" cy="559" r="3.5" fill="#2c7a4b"/>
+<text x="112" y="565" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">messy code was left behind</text>
+<circle cx="98" cy="593" r="3.5" fill="#2c7a4b"/>
+<text x="112" y="599" font-size="17" font-weight="400" fill="#1c2530" text-anchor="start">a tracked job is called done and is not</text>
+<path d="M650 534H690V362H654" stroke="#a33" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#b)"/>
+<text transform="translate(710 448) rotate(90)" font-size="15" fill="#a33" text-anchor="middle">sent back once</text>
+<path d="M340 620V652" stroke="#1c2530" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="210" y="654" width="260" height="46" rx="23" fill="#1c2530" stroke="#1c2530"/>
+<text x="340" y="683" font-size="18" font-weight="600" fill="#fff" text-anchor="middle">Your reply</text>
+<text x="30" y="744" font-size="20" font-weight="700" fill="#1c2530" text-anchor="start">What you can ask for, any time</text>
+<rect x="30" y="762" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="48" y="792" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Get going</text>
+<text x="48" y="818" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">What&#x27;s next?</text>
+<text x="48" y="842" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Set up a project</text>
+<text x="48" y="866" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Say what it is for</text>
+<rect x="380" y="762" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="398" y="792" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Think</text>
+<text x="398" y="818" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Brain: a messy problem</text>
+<text x="398" y="842" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Decide between options</text>
+<text x="398" y="866" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Challenge my idea</text>
+<rect x="30" y="896" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="48" y="926" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Plan and build</text>
+<text x="48" y="952" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Deep plan you approve</text>
+<text x="48" y="976" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Tracked job, proven done</text>
+<text x="48" y="1000" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Debug with evidence</text>
+<rect x="380" y="896" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="398" y="926" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Hand over</text>
+<text x="398" y="952" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">One fix, rechecked</text>
+<text x="398" y="976" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Several helpers at once</text>
+<text x="398" y="1000" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Keep going until it passes</text>
+<rect x="30" y="1030" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="48" y="1060" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Say it better</text>
+<text x="48" y="1086" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Improve my writing</text>
+<text x="48" y="1110" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Diagrams and slides</text>
+<text x="48" y="1134" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Reports and talks</text>
+<rect x="380" y="1030" width="330" height="122" rx="10" fill="#f6f8fa" stroke="#c9d1da"/>
+<text x="398" y="1060" font-size="17" font-weight="700" fill="#1c2530" text-anchor="start">Look after it</text>
+<text x="398" y="1086" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Rules you say once</text>
+<text x="398" y="1110" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Was that decision right?</text>
+<text x="398" y="1134" font-size="16" font-weight="400" fill="#56616f" text-anchor="start">Health, update, go back</text>
+<text x="30" y="1190" font-size="15" font-weight="400" fill="#56616f" text-anchor="start">Steps 1 to 3 are code, and run in Claude Code and Kilo.</text>
+<text x="30" y="1210" font-size="15" font-weight="400" fill="#56616f" text-anchor="start">Other editors get the same instructions, but nothing enforces them.</text>
+</svg>

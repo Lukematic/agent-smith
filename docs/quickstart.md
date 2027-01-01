@@ -8,33 +8,7 @@ You do not need to learn any commands to get this.
 
 ## The features, in one picture
 
-```mermaid
-flowchart TD
-    YOU(["You type a message"]) --> BEFORE
-
-    subgraph BEFORE["1 · Before the AI answers"]
-        B1["Your mission, open job<br>and saved rules"]
-        B2["The one skill that fits<br>debug · plan · decide · brain ..."]
-        B3["A 'how should we' question:<br>the project files to read first"]
-    end
-
-    BEFORE --> DURING
-    subgraph DURING["2 · While it works"]
-        D1["Refuses edits to files<br>you said never to touch"]
-    end
-
-    DURING --> AFTER
-    subgraph AFTER["3 · Before you get the reply"]
-        A1["Code changed, tests not run?"]
-        A2["Messy code left behind?"]
-        A3["Tracked job called done,<br>but is not?"]
-    end
-
-    AFTER -- "problem: sent back once" --> DURING
-    AFTER -- "fine" --> REPLY(["Your reply"])
-    REPLY -. "rules, lessons, decisions" .-> MEM[("Saved in your project")]
-    MEM -.-> BEFORE
-```
+![How A.W.I.N.O. works: what the AI is shown before it answers, what it is stopped from doing, what is checked before you get the reply, and what you can ask for](how-it-works.svg)
 
 Steps 1 to 3 are code that runs on every message in **Claude Code and Kilo**. In
 Cursor, Copilot, Roo and others there is no such code: the AI gets the same

@@ -111,7 +111,7 @@ awino best "<the user's task request in their own words>"
 
 ## Start here
 
-- **How to use it, with a picture of every feature:** [The guide](docs/quickstart.md)
+- **How to use it, with a picture of every feature:** [the guide](docs/quickstart.md)
 - **Using A.W.I.N.O.:** [User guide](docs/user-guide.md)
 - **Understanding the operating model:** [Operating guide](docs/operating-guide.md)
 - **Integrating or operating A.W.I.N.O.:** [Agent and harness guide](docs/agent-guide.md)
