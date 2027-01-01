@@ -15,12 +15,11 @@ from pathlib import Path
 import pytest
 
 from awino.controller import PlanController
-from awino.dispatch import DispatchOutcome, _build_assignment, run_dispatch
+from awino.dispatch import _build_assignment
 from awino.enforce import Ledger
-from awino.health import Health, Result
 from awino.paths import AwinoPaths, project_state_dir
 from awino.skill_catalog import SkillCatalog
-from awino.spawn import Assignment, Role, Runner, SpawnResult, spawn_one
+from awino.spawn import Assignment, Role, Runner, spawn_one
 from awino.task_contract import (
     APPROVED,
     BRIEF_TYPE,
@@ -647,11 +646,6 @@ def _catalog() -> SkillCatalog:
     )
 
 
-def _ok_health(paths: AwinoPaths, *, fast: bool = False) -> list[Result]:
-    del paths, fast
-    return [Result("test_only", Health.OK, "fine")]
-
-
 def _request() -> str:
     # Routes high-confidence to awino-debug against the real catalog.
     return "pytest is failing with a ValueError in the loader"
@@ -729,85 +723,6 @@ class TestContractOption:
 
 
 class TestDispatchContractGate:
-    def test_unapproved_contract_blocks_before_any_floor(self, tmp_path: Path) -> None:
-        project = _project(tmp_path)
-        state_root = project_state_dir(project)
-        ctl = PlanController.create(state_root, "plan-1", verifier="human")
-        contract = make_contract()
-        save_contract(ctl, contract)
-        calls: list[Assignment] = []
-
-        def execute(assignment: Assignment, awino_home: Path, proj: Path, runner: Runner):
-            calls.append(assignment)
-            return SpawnResult(assignment.agent_id, "NO_SIGNAL", 0, 1, "")
-
-        ledger = _ledger(tmp_path)
-        result = run_dispatch(
-            ledger,
-            _open_run(ledger),
-            _request(),
-            _catalog(),
-            _paths(tmp_path),
-            tmp_path / "awino-home",
-            project,
-            Runner.NONE,
-            "echo ok",
-            file_scope=[],
-            confirmed_budget=True,
-            max_floors=1,
-            execute=execute,
-            health_check=_ok_health,
-            contract=contract,
-        )
-        assert result.outcome == DispatchOutcome.BLOCKED
-        assert "prefilled brief" in result.reason
-        assert calls == []
-
-    def test_approved_contract_flows_and_workers_carry_the_ref(self, tmp_path: Path) -> None:
-        project = _project(tmp_path)
-        _, contract = _approved_contract_in_project(project)
-        calls: list[Assignment] = []
-
-        def execute(assignment: Assignment, awino_home: Path, proj: Path, runner: Runner):
-            calls.append(assignment)
-            return SpawnResult(assignment.agent_id, "CLAIMED", 0, 1, "", claimed_complete=True)
-
-        def verify_fn(spawned: SpawnResult, assignment: Assignment, proj: Path):
-            spawned.verified = True
-            return spawned
-
-        ledger = _ledger(tmp_path)
-        result = run_dispatch(
-            ledger,
-            _open_run(ledger),
-            _request(),
-            _catalog(),
-            _paths(tmp_path),
-            tmp_path / "awino-home",
-            project,
-            Runner.NONE,
-            "echo ok",
-            file_scope=[],
-            confirmed_budget=True,
-            max_floors=1,
-            execute=execute,
-            verify_fn=verify_fn,
-            health_check=_ok_health,
-            contract=contract,
-        )
-        assert result.outcome == DispatchOutcome.COMPLETE
-        assert len(calls) == 1
-        ref = calls[0].contract
-        assert ref is not None
-        assert (ref.plan_id, ref.contract_id, ref.revision) == (
-            "plan-1",
-            "c-1",
-            contract.contract_revision,
-        )
-        # The assignment reads from the contract, not the request.
-        assert calls[0].objective == contract.objective
-        assert calls[0].file_scope == contract.file_scope
-
     def test_build_assignment_without_contract_is_unchanged(self) -> None:
         assignment = _build_assignment("do a thing", "awino-debug", 1, None, ["x.py"], "echo ok")
         assert assignment.contract is None
@@ -904,47 +819,32 @@ class TestDispatchContractGate:
         assert "c-1" in prompt
         assert f"r{contract.contract_revision}" in prompt
 
-    def test_dispatch_reloads_the_stored_contract(self, tmp_path: Path) -> None:
-        # A tampered passed object cannot inject content: run_dispatch
-        # builds the assignment from the stored file, not the argument, so
-        # the worker sees the approved objective, not the tampered one.
+    def test_open_floor_reloads_the_stored_contract(self, tmp_path: Path) -> None:
+        # A tampered passed object cannot inject content: open_floor builds
+        # the assignment from the stored file, not the argument, so the worker
+        # sees the approved objective, not the tampered one.
+        from awino.dispatch import open_floor
+
         project = _project(tmp_path)
         _, contract = _approved_contract_in_project(project)
         tampered = copy.deepcopy(contract)
         tampered.objective = "Do something else entirely"
-        calls: list[Assignment] = []
-
-        def execute(assignment: Assignment, awino_home: Path, proj: Path, runner: Runner):
-            calls.append(assignment)
-            return SpawnResult(assignment.agent_id, "CLAIMED", 0, 1, "", claimed_complete=True)
-
-        def verify_fn(spawned: SpawnResult, assignment: Assignment, proj: Path):
-            spawned.verified = True
-            return spawned
-
         ledger = _ledger(tmp_path)
-        result = run_dispatch(
+
+        state = open_floor(
             ledger,
             _open_run(ledger),
             _request(),
             _catalog(),
-            _paths(tmp_path),
             tmp_path / "awino-home",
-            project,
-            Runner.NONE,
             "echo ok",
             file_scope=[],
-            confirmed_budget=True,
-            max_floors=1,
-            execute=execute,
-            verify_fn=verify_fn,
-            health_check=_ok_health,
+            project=project,
             contract=tampered,
         )
-        assert result.outcome == DispatchOutcome.COMPLETE
-        assert len(calls) == 1
-        assert calls[0].objective == contract.objective
-        assert "Do something else" not in calls[0].objective
+        prompt = Path(state.prompt_path).read_text(encoding="utf-8")
+        assert contract.objective in prompt
+        assert "Do something else" not in prompt
 
 
 # ── contract block rendering ────────────────────────────────────────────

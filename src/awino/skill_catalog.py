@@ -139,8 +139,7 @@ class SkillDoc:
     ``purpose`` is the frontmatter description. ``when_to_use`` is the
     one-line answer to "when do I reach for this skill", parsed from an
     explicit section or use-line, falling back to the description's first
-    sentence. A doc with neither is undocumented -- the registry says so
-    and buddy's docs-coverage flags it.
+    sentence. A doc with neither is undocumented -- the registry says so.
     """
 
     name: str

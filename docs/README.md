@@ -48,5 +48,5 @@ Documentation is Markdown. Use canonical `awino` commands in executable examples
 ## Stability
 
 Edit human-authored guides directly. `skills.md` is generated from the installed
-skill catalog and `commands.md` from live `--help`; both must be refreshed
-through the repository's generation workflow (`buddy --fix`).
+skill catalog by `awino fix`. `commands.md` lists the live `--help` output and
+must be updated when commands change.

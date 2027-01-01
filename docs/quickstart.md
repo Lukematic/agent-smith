@@ -55,25 +55,13 @@ must pass one. `gate close` fires the task-close order: a walkthrough of what
 changed and what was proven (`<state>/WALKTHROUGH.md`) plus three grill
 questions to test your understanding.
 
-## 5. Let it drive the backlog
-
-```bash
-awino auto --max-seeds 3 --confirm-budget --dry-run   # see what would run
-awino auto --max-seeds 3 --confirm-budget             # run it, bounded
-```
-
-Stops on the first Seed that does not verify and leaves a pending decision.
-Never pushes.
-
-## 6. End a sitting
+## 5. End a sitting
 
 ```bash
 awino best --end
 ```
 
-Summary, lesson check, mission refresh. Records a session-end marker
-(`SESSION_END_MARKED`); `awino buddy check` counts these markers as completed
-sittings and runs a catch-up session-end order when none exist.
+Summary, lesson check, mission refresh.
 
 ## Talking to it
 

@@ -51,7 +51,7 @@ class TestSessionBinding:
 
 class TestAskFirst:
     def test_consequential_action_asks_before_it_acts(self, root: Path) -> None:
-        adapter = C.for_loop(root, "loop-7")
+        adapter = C.for_plan(root, "p7")
         aid = adapter.request_approval("open an expensive floor", "costs subprocesses")
         with pytest.raises(ApprovalRequired, match="needs human approval"):
             adapter.require_approval(aid)

@@ -20,7 +20,7 @@ which is what makes the Heilmeier document live rather than touched-once.
 
 `mission-brief` revisits the live mission at session start -- objective plus
 success criteria, with whether the mission is measurable -- so the session's
-work stays measured against it from the first minute, not just at loop close.
+work stays measured against it from the first minute, not just at the end.
 """
 
 from __future__ import annotations
@@ -413,7 +413,7 @@ DEFAULT_PLAYBOOK["task-close"].append("clear-intent")
 # recorded --as fact are promoted to .awino/facts.md (durable, append-only),
 # and this session's corrections run through the user-model learning rules.
 # Promotion is tracked in memory_promoted.json so a repeated session-end
-# (buddy --fix catch-up, then best --end) never double-records.
+# never double-records.
 
 _PROMOTED_FILE = "memory_promoted.json"
 

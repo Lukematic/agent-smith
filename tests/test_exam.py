@@ -39,8 +39,6 @@ def test_the_exam_covers_the_capabilities_the_human_asked_about() -> None:
         "verify",
         "floor",
         "hook",
-        "auto",
-        "graph",
     ):
         assert must in names, must
 

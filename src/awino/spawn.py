@@ -57,11 +57,6 @@ class Runner(StrEnum):
     def available(self) -> bool:
         return self is not Runner.NONE and shutil.which(str(self)) is not None
 
-    @property
-    def enforces_read_only(self) -> bool:
-        """Whether this runner has a known process-level read-only mode."""
-        return self is Runner.CLAUDE
-
     def command(self, prompt_file: Path, *, read_only: bool) -> list[str]:
         """Headless invocation for this runner.
 

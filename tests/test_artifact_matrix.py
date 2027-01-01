@@ -135,34 +135,6 @@ def test_broken_manifest_claim_rejected_with_specific_reason(
     )
 
 
-def test_release_gate_refuses_publish_without_authorization() -> None:
-    with pytest.raises(R.AuthorizationRequired) as exc_info:
-        R.release_gate(ROOT, action="publish", authorize=False, commands=COMMANDS)
-    assert "authorization" in str(exc_info.value).lower()
-
-
-def test_release_gate_refuses_push_and_tag_without_authorization() -> None:
-    for action in ("push", "tag"):
-        with pytest.raises(R.AuthorizationRequired):
-            R.release_gate(ROOT, action=action, authorize=False, commands=COMMANDS)
-
-
-def test_release_gate_refuses_broken_artifact_with_specific_reason(
-    broken_tree: Path,
-) -> None:
-    with pytest.raises(R.ReleaseRefused) as exc_info:
-        R.release_gate(broken_tree, action="publish", authorize=True, commands=COMMANDS)
-    assert any("memory/lessons.md" in r for r in exc_info.value.reasons), exc_info.value.reasons
-
-
-def test_release_gate_authorized_good_artifact_lists_capabilities() -> None:
-    result = R.release_gate(ROOT, action="publish", authorize=True, commands=COMMANDS)
-    assert result.authorized is True
-    assert result.performed is False  # the gate verifies; it never publishes itself
-    assert len(result.capabilities) >= 90
-    assert "verification" in result.note.lower() or "verified" in result.note.lower()
-
-
 def _cli(*argv: str, root: Path) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     return subprocess.run(
@@ -190,9 +162,3 @@ def test_release_verify_cli_lists_capabilities_on_good_artifact(
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "VERIFIED" in completed.stdout
     assert "cmd:best" in completed.stdout
-
-
-def test_release_publish_cli_refuses_without_authorize_flag() -> None:
-    completed = _cli("release", "publish", root=ROOT)
-    assert completed.returncode == 3, completed.stdout + completed.stderr
-    assert "authorization" in (completed.stdout + completed.stderr).lower()

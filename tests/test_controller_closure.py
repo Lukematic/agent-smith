@@ -300,18 +300,18 @@ class TestRestartResumesFromStoredState:
 
 
 class TestAdaptersKeepEntryPointsDistinct:
-    def test_loop_and_machine_plans_are_isolated(self, root: Path) -> None:
-        loop = C.for_loop(root, "loop-1")
+    def test_plan_and_machine_plans_are_isolated(self, root: Path) -> None:
+        plan = C.for_plan(root, "plan-1")
         machine = C.for_machine(root, "run-1")
-        assert isinstance(loop, PlanAdapter)
-        assert loop.controller.plan_id != machine.controller.plan_id
-        C.queue_action(loop.controller, "loop-action")
+        assert isinstance(plan, PlanAdapter)
+        assert plan.controller.plan_id != machine.controller.plan_id
+        C.queue_action(plan.controller, "plan-action")
         assert machine.controller.state.pending_action_ids == []
 
     def test_rebinding_loads_the_same_plan(self, root: Path) -> None:
-        first = C.for_loop(root, "loop-1")
+        first = C.for_machine(root, "run-1")
         C.queue_action(first.controller, "a1")
-        second = C.for_loop(root, "loop-1")
+        second = C.for_machine(root, "run-1")
         assert second.controller.state.pending_action_ids == ["a1"]
         assert second.controller.state.plan_revision == first.controller.state.plan_revision
 

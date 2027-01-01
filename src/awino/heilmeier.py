@@ -21,7 +21,6 @@ research questions those gaps suggest. Derived, labeled, never asserted as fact.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -306,15 +305,3 @@ def validate_mission(cat: Catechism) -> list[str]:
                 "machine can run, or the gate cannot verify it."
             )
     return out
-
-
-def criteria_hash(cat: Catechism) -> str:
-    """Hash of the mission's objective + success criteria.
-
-    The loop driver records this at loop start and compares it at close: if
-    the criteria changed mid-work, the verdict must prompt the human to
-    update the mission first rather than judging against stale criteria --
-    missions are living.
-    """
-    payload = cat.answers.get("objective", "").strip() + "\n" + "\n".join(success_criteria(cat))
-    return hashlib.sha256(payload.strip().encode("utf-8")).hexdigest()
